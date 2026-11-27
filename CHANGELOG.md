@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] — Unreleased
+## [Unreleased]
+
+## [0.2.0] - 2026-11-27
 
 ### Added
 
@@ -50,3 +52,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - 3D hero and "nutrient burst" scenes (R3F, GPU instancing, adaptive quality, reduced-motion support).
 - Light, dark and system themes; command palette; keyboard shortcuts; toasts; installable PWA with offline shell.
 - Static export with a Render Blueprint, security headers, CI, unit and e2e tests.
+
+[Unreleased]: https://github.com/drmedhealth/nutrivision/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/drmedhealth/nutrivision/releases/tag/v0.2.0

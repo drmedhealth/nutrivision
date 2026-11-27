@@ -2,6 +2,7 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
+import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { useEffect, useRef, useState } from "react";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -29,8 +30,8 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {
 /**
  * Shared R3F canvas: theme background, lights, adaptive DPR and FPS monitoring
  * (auto-downgrades quality when the device struggles). The render loop stops
- * while the canvas is scrolled off screen or the tab is hidden. No bloom or
- * other glow post-processing: the design is solid colours only.
+ * while the canvas is scrolled off screen or the tab is hidden. Bloom glow is
+ * added on high quality in dark mode (3D-only; the UI stays solid-colour).
  */
 export function SceneCanvas({
   children,
@@ -76,6 +77,11 @@ export function SceneCanvas({
           />
         ) : null}
         {children}
+        {high && palette.dark ? (
+          <EffectComposer multisampling={0}>
+            <Bloom intensity={0.9} luminanceThreshold={0.25} luminanceSmoothing={0.3} mipmapBlur />
+          </EffectComposer>
+        ) : null}
       </Canvas>
     </div>
   );

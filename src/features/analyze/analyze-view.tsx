@@ -46,7 +46,7 @@ function Analyzing({ image, onCancel }: { image: string | null; onCancel: () => 
         )}
         <motion.div
           aria-hidden="true"
-          className="absolute inset-x-0 h-1 bg-accent"
+          className="absolute inset-x-0 h-1 bg-accent shadow-[0_0_24px_4px_var(--accent)]"
           initial={{ top: "0%" }}
           animate={{ top: ["0%", "100%", "0%"] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}

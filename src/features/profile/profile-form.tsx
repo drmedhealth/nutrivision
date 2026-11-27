@@ -29,11 +29,11 @@ import {
   type Profile,
   type Sex,
 } from "@/lib/schemas";
-import type { UnitSystem } from "@/lib/units";
+import { heightRangeMessage, weightRangeMessage } from "@/lib/units";
 import { useProfileStore } from "@/stores/profile-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { TargetsCard } from "./targets-card";
-import { HeightInput, WeightInput } from "./unit-inputs";
+import { HeightInput, UnitsToggle, WeightInput } from "./unit-inputs";
 import { WaterGoalField } from "./water-goal-field";
 
 function toggle<T>(list: readonly T[], item: T): T[] {
@@ -48,8 +48,6 @@ export function ProfileForm() {
   const [draft, setDraft] = useState<Profile>(saved);
   const [errors, setErrors] = useState<Errors>({});
   const units = useSettingsStore((s) => s.units);
-  const setUnits = useSettingsStore((s) => s.setUnits);
-  const [unitsKey, setUnitsKey] = useState(0);
   const preview = useMemo(() => {
     const parsed = ProfileSchema.safeParse(draft);
     return parsed.success ? computeTargets(parsed.data) : null;
@@ -128,37 +126,19 @@ export function ProfileForm() {
                 />
               )}
             </Field>
-            <div className="sm:col-span-2">
-              <span className="mb-1.5 block text-sm font-medium text-fg">Units</span>
-              <Segmented<UnitSystem>
-                label="Units"
-                value={units}
-                onChange={(u) => {
-                  setUnits(u);
-                  setUnitsKey((k) => k + 1);
-                }}
-                options={[
-                  { value: "metric", label: "Metric (cm, kg, g)" },
-                  { value: "imperial", label: "US (ft/in, lb, oz)" },
-                ]}
-              />
-            </div>
-            <div key={`h${unitsKey}`}>
-              <HeightInput
-                cm={draft.heightCm}
-                units={units}
-                error={errors.heightCm}
-                onChange={(v) => set("heightCm", v)}
-              />
-            </div>
-            <div key={`w${unitsKey}`}>
-              <WeightInput
-                kg={draft.weightKg}
-                units={units}
-                error={errors.weightKg}
-                onChange={(v) => set("weightKg", v)}
-              />
-            </div>
+            <UnitsToggle className="sm:col-span-2" />
+            <HeightInput
+              cm={draft.heightCm}
+              units={units}
+              error={errors.heightCm ? heightRangeMessage(units) : undefined}
+              onChange={(v) => set("heightCm", v)}
+            />
+            <WeightInput
+              kg={draft.weightKg}
+              units={units}
+              error={errors.weightKg ? weightRangeMessage(units) : undefined}
+              onChange={(v) => set("weightKg", v)}
+            />
             <Field label="Activity level">
               {(p) => (
                 <Select

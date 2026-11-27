@@ -14,15 +14,15 @@ const round = (v: number, dp = 0) => {
   return Math.round(v * f) / f;
 };
 
-export function cmToFtIn(cm: number): { ft: number; in: number } {
-  const totalIn = cm / CM_PER_INCH;
-  let ft = Math.floor(totalIn / 12);
-  let inch = round(totalIn - ft * 12);
-  if (inch >= 12) {
-    ft += 1;
-    inch -= 12;
-  }
-  return { ft, in: inch };
+/**
+ * Centimetres to feet + inches. `dp` is the inch precision: whole inches for
+ * display, one decimal for inputs so a value typed in ft/in survives the
+ * round trip through centimetres.
+ */
+export function cmToFtIn(cm: number, dp = 0): { ft: number; in: number } {
+  const totalIn = round(cm / CM_PER_INCH, dp);
+  const ft = Math.floor(totalIn / 12);
+  return { ft, in: round(totalIn - ft * 12, dp) };
 }
 
 export function ftInToCm(ft: number, inch: number): number {
@@ -35,6 +35,56 @@ export const gToOz = (g: number) => round(g / G_PER_OZ, 1);
 export const ozToG = (oz: number) => round(oz * G_PER_OZ);
 export const mlToFlOz = (ml: number) => round(ml / ML_PER_FL_OZ);
 export const flOzToMl = (oz: number) => round(oz * ML_PER_FL_OZ);
+
+/** Body measurement limits (stored units), shared by the schema and the inputs. */
+export const HEIGHT_CM_RANGE = { min: 120, max: 230 } as const;
+export const WEIGHT_KG_RANGE = { min: 30, max: 300 } as const;
+
+/** Imperial limits that convert back inside the metric range (one decimal). */
+const ceil1 = (v: number) => Math.ceil(round(v * 10, 6)) / 10;
+const floor1 = (v: number) => Math.floor(round(v * 10, 6)) / 10;
+const ftInLabel = (totalIn: number) => {
+  const ft = Math.floor(totalIn / 12);
+  return `${ft} ft ${round(totalIn - ft * 12, 1)} in`;
+};
+
+/** Validation message for height, in the active unit. */
+export function heightRangeMessage(units: UnitSystem): string {
+  if (units === "metric")
+    return `Enter a height between ${HEIGHT_CM_RANGE.min} and ${HEIGHT_CM_RANGE.max} cm.`;
+  const min = ftInLabel(ceil1(HEIGHT_CM_RANGE.min / CM_PER_INCH));
+  const max = ftInLabel(floor1(HEIGHT_CM_RANGE.max / CM_PER_INCH));
+  return `Enter a height between ${min} and ${max} (inches 0 to 11.9).`;
+}
+
+/** Validation message for body weight, in the active unit. */
+export function weightRangeMessage(units: UnitSystem): string {
+  if (units === "metric")
+    return `Enter a weight between ${WEIGHT_KG_RANGE.min} and ${WEIGHT_KG_RANGE.max} kg.`;
+  const min = ceil1(WEIGHT_KG_RANGE.min / KG_PER_LB);
+  const max = floor1(WEIGHT_KG_RANGE.max / KG_PER_LB);
+  return `Enter a weight between ${min} and ${max} lb.`;
+}
+
+/** Regions that use US customary units for body measurements. */
+const IMPERIAL_REGIONS = new Set(["US", "LR", "MM"]);
+
+/** Default unit system for a BCP 47 locale tag such as `en-US`. */
+export function defaultUnitsForLocale(locale: string | undefined | null): UnitSystem {
+  if (!locale) return "metric";
+  try {
+    const region = new Intl.Locale(locale).region;
+    return region && IMPERIAL_REGIONS.has(region.toUpperCase()) ? "imperial" : "metric";
+  } catch {
+    return "metric";
+  }
+}
+
+/** Default unit system for this browser (metric outside the browser). */
+export function detectDefaultUnits(): UnitSystem {
+  if (typeof navigator === "undefined") return "metric";
+  return defaultUnitsForLocale(navigator.languages?.[0] ?? navigator.language);
+}
 
 /** Display a food portion stored in grams. */
 export function formatPortion(g: number, units: UnitSystem): string {

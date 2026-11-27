@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { defaultConfig } from "@/lib/ai/providers";
 import { PROVIDER_IDS, type ProviderConfig, type ProviderId } from "@/lib/ai/types";
-import type { UnitSystem } from "@/lib/units";
+import { detectDefaultUnits, type UnitSystem } from "@/lib/units";
 
 export type QualitySetting = "auto" | "high" | "low" | "off";
 
@@ -61,7 +61,13 @@ export const useSettingsStore = create<SettingsState>()(
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<SettingsState>;
-        return { ...current, ...p, configs: { ...current.configs, ...(p.configs ?? {}) } };
+        return {
+          ...current,
+          ...p,
+          // No saved preference yet: follow the browser locale (US → imperial).
+          units: p.units ?? detectDefaultUnits(),
+          configs: { ...current.configs, ...(p.configs ?? {}) },
+        };
       },
     },
   ),

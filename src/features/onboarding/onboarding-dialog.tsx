@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Chip, Segmented } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
-import { HeightInput, WeightInput } from "@/features/profile/unit-inputs";
+import { HeightInput, UnitsToggle, WeightInput } from "@/features/profile/unit-inputs";
 import { ALLERGEN_LABELS, CONDITION_LABELS, GOAL_LABELS } from "@/lib/nutrition/labels";
 import {
   ALLERGENS,
@@ -19,7 +19,7 @@ import {
   type Profile,
   type Sex,
 } from "@/lib/schemas";
-import type { UnitSystem } from "@/lib/units";
+import { heightRangeMessage, weightRangeMessage } from "@/lib/units";
 import { useProfileStore } from "@/stores/profile-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -51,8 +51,8 @@ function Onboarding() {
   const openSettings = useUIStore((s) => s.openSettings);
   const [step, setStep] = useState<Step>("welcome");
   const [draft, setDraft] = useState<Profile>(saved);
-  const [error, setError] = useState<string | null>(null);
-  const [unitsKey, setUnitsKey] = useState(0);
+  /** Which field failed validation; the message is rendered in the active unit. */
+  const [errorField, setErrorField] = useState<string | null>(null);
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
   const skip = () => {
@@ -63,22 +63,23 @@ function Onboarding() {
   const saveAndContinue = () => {
     const parsed = ProfileSchema.safeParse(draft);
     if (!parsed.success) {
-      const field = String(parsed.error.issues[0]?.path[0] ?? "");
-      setError(
-        field === "age"
-          ? "Enter an age between 14 and 110."
-          : field === "heightCm"
-            ? "Enter a height between 120 and 230 cm (3 ft 11 in – 7 ft 6 in)."
-            : field === "weightKg"
-              ? "Enter a weight between 30 and 300 kg (66–661 lb)."
-              : "Please check the highlighted values.",
-      );
+      setErrorField(String(parsed.error.issues[0]?.path[0] ?? "other"));
       return;
     }
-    setError(null);
+    setErrorField(null);
+    // Persist the units choice explicitly, even if the default was kept.
+    setUnits(units);
     saveProfile(parsed.data);
     setStep("ai");
   };
+
+  // Height and weight errors show inline next to their inputs.
+  const error =
+    errorField === null || errorField === "heightCm" || errorField === "weightKg"
+      ? null
+      : errorField === "age"
+        ? "Enter an age between 14 and 110."
+        : "Please check the highlighted values.";
 
   const title =
     step === "welcome"
@@ -133,22 +134,6 @@ function Onboarding() {
         </ul>
       ) : step === "profile" ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-fg">Units</span>
-            <Segmented<UnitSystem>
-              label="Units"
-              size="sm"
-              value={units}
-              onChange={(u) => {
-                setUnits(u);
-                setUnitsKey((k) => k + 1);
-              }}
-              options={[
-                { value: "metric", label: "Metric" },
-                { value: "imperial", label: "US / imperial" },
-              ]}
-            />
-          </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-fg">Sex (for the energy formula)</span>
             <Segmented<Sex>
@@ -162,7 +147,8 @@ function Onboarding() {
               ]}
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-3" key={unitsKey}>
+          <UnitsToggle />
+          <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Age">
               {(p) => (
                 <Input
@@ -178,8 +164,18 @@ function Onboarding() {
                 />
               )}
             </Field>
-            <HeightInput cm={draft.heightCm} units={units} onChange={(v) => set("heightCm", v)} />
-            <WeightInput kg={draft.weightKg} units={units} onChange={(v) => set("weightKg", v)} />
+            <HeightInput
+              cm={draft.heightCm}
+              units={units}
+              error={errorField === "heightCm" ? heightRangeMessage(units) : undefined}
+              onChange={(v) => set("heightCm", v)}
+            />
+            <WeightInput
+              kg={draft.weightKg}
+              units={units}
+              error={errorField === "weightKg" ? weightRangeMessage(units) : undefined}
+              onChange={(v) => set("weightKg", v)}
+            />
           </div>
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-fg">Goal</legend>

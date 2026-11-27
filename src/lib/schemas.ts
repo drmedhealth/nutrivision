@@ -9,6 +9,7 @@
  *  - App domain schemas: what we store in IndexedDB / localStorage.
  */
 import { z } from "zod";
+import { HEIGHT_CM_RANGE, WEIGHT_KG_RANGE } from "./units";
 
 /* ------------------------------------------------------------------ */
 /* Nutrients                                                           */
@@ -158,8 +159,8 @@ export const ProfileSchema = z.object({
   name: z.string().max(60),
   sex: z.enum(SEXES),
   age: z.number().int().min(14).max(110),
-  heightCm: z.number().min(120).max(230),
-  weightKg: z.number().min(30).max(300),
+  heightCm: z.number().min(HEIGHT_CM_RANGE.min).max(HEIGHT_CM_RANGE.max),
+  weightKg: z.number().min(WEIGHT_KG_RANGE.min).max(WEIGHT_KG_RANGE.max),
   activity: z.enum(ACTIVITY_LEVELS),
   goal: GoalSchema,
   conditions: z.array(ConditionSchema),

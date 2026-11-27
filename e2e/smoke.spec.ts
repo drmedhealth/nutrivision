@@ -1,22 +1,33 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Demo mode, 3D off (headless software GL is slow) and onboarding already
- * done, so flows that don't test those features start on a clean page.
+ * Demo mode, 3D off (headless software GL is slow), metric units and
+ * onboarding already done, so flows that don't test those features start on a
+ * clean page. `units: null` leaves units unsaved so the locale default applies.
  */
-async function setup(page: Page, opts: { onboarded?: boolean } = {}) {
+async function setup(
+  page: Page,
+  opts: { onboarded?: boolean; units?: "metric" | "imperial" | null } = {},
+) {
   const onboarded = opts.onboarded ?? true;
-  await page.addInitScript((done) => {
-    localStorage.setItem(
-      "nutrivision.settings.v1",
-      JSON.stringify({ state: { demoMode: true, quality: "off" }, version: 1 }),
-    );
-    if (done)
+  const units = opts.units === undefined ? "metric" : opts.units;
+  await page.addInitScript(
+    ([done, u]) => {
       localStorage.setItem(
-        "nutrivision.profile.v1",
-        JSON.stringify({ state: { onboardingDone: true }, version: 1 }),
+        "nutrivision.settings.v1",
+        JSON.stringify({
+          state: { demoMode: true, quality: "off", ...(u ? { units: u } : {}) },
+          version: 1,
+        }),
       );
-  }, onboarded);
+      if (done)
+        localStorage.setItem(
+          "nutrivision.profile.v1",
+          JSON.stringify({ state: { onboardingDone: true }, version: 1 }),
+        );
+    },
+    [onboarded, units] as const,
+  );
 }
 
 test.describe("NutriVision smoke", () => {
@@ -44,6 +55,47 @@ test.describe("NutriVision smoke", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.goto("/dashboard/");
     await expect(page.getByText("Using a default profile")).toBeHidden();
+  });
+
+  test.describe("in a US browser", () => {
+    test.use({ locale: "en-US" });
+
+    test("onboarding defaults to imperial and stores the metric equivalent", async ({ page }) => {
+      await setup(page, { onboarded: false, units: null });
+      await page.goto("/");
+      await page
+        .getByRole("dialog", { name: "Welcome to NutriVision" })
+        .getByRole("button", { name: /Get started/ })
+        .click();
+      const units = page.getByRole("radiogroup", { name: "Units" });
+      await expect(units.getByRole("radio", { name: /Imperial/ })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await page.getByLabel("Height, feet").fill("5");
+      await page.getByLabel("Height, inches").fill("10");
+      await page.getByLabel("Weight (lb)").fill("180");
+      await page.getByRole("button", { name: /Save and continue/ }).click();
+      await page.getByRole("button", { name: /Use the demo/ }).click();
+      await expect(page.getByRole("dialog")).toBeHidden();
+
+      const stored = await page.evaluate(() => ({
+        profile: JSON.parse(localStorage.getItem("nutrivision.profile.v1") ?? "{}").state?.profile,
+        units: JSON.parse(localStorage.getItem("nutrivision.settings.v1") ?? "{}").state?.units,
+      }));
+      expect(stored.units).toBe("imperial");
+      expect(stored.profile.heightCm).toBe(177.8); // 70 in × 2.54
+      expect(stored.profile.weightKg).toBe(81.65); // 180 lb × 0.45359237
+
+      // The profile page reads the same values back in ft/in and lb.
+      await page.goto("/profile/");
+      await expect(page.getByLabel("Height, feet")).toHaveValue("5");
+      await expect(page.getByLabel("Height, inches")).toHaveValue("10");
+      await expect(page.getByLabel("Weight (lb)")).toHaveValue("180");
+      await page.getByRole("radio", { name: /Metric/ }).click();
+      await expect(page.getByLabel("Height (cm)")).toHaveValue("177.8");
+      await expect(page.getByLabel("Weight (kg)")).toHaveValue("81.7");
+    });
   });
 
   test("demo mode analyzes a sample meal and saves it to the log", async ({ page }) => {
@@ -92,7 +144,7 @@ test.describe("NutriVision smoke", () => {
   test("settings drawer opens and shows BYOK providers and data controls", async ({ page }) => {
     await setup(page);
     await page.goto("/");
-    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.getByRole("button", { name: "Open settings", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Settings" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("radio", { name: /Anthropic/ })).toBeVisible();

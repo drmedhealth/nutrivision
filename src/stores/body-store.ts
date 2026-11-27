@@ -4,7 +4,9 @@ import { deleteWeight, getWater, getWeights, putWeight, setWater } from "@/lib/d
 import { latestWeight } from "@/lib/nutrition/weight";
 import type { WeightEntry } from "@/lib/schemas";
 import { createId } from "@/lib/utils/id";
+import { formatVolume } from "@/lib/units";
 import { useProfileStore } from "./profile-store";
+import { useSettingsStore } from "./settings-store";
 
 interface BodyState {
   /** Water (ml) per day key, loaded on demand. */
@@ -42,7 +44,8 @@ export const useBodyStore = create<BodyState>()((set, get) => ({
     const before = get().water[day] ?? 0;
     const next = Math.max(0, before + delta);
     await get().setWaterFor(day, next);
-    toast(`${delta > 0 ? "+" : ""}${delta} ml water`, {
+    const amount = formatVolume(Math.abs(delta), useSettingsStore.getState().units);
+    toast(`${delta > 0 ? "+" : "−"}${amount} water`, {
       id: "water",
       action: { label: "Undo", onClick: () => void get().setWaterFor(day, before) },
     });

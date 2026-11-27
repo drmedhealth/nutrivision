@@ -16,12 +16,16 @@ services:
       # Skip installing git hooks during CI/deploy installs.
       - key: HUSKY
         value: "0"
-      # Used for canonical URLs, sitemap.xml and OpenGraph tags. Update to your domain.
+      # Used for canonical URLs, sitemap.xml and OpenGraph tags. The code defaults to
+      # https://getnutrivision.com too; forks should change this to their own domain.
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://nutrivision.onrender.com
+        value: https://getnutrivision.com
     # Every route is pre-rendered to <route>/index.html (trailingSlash: true), so no
     # SPA rewrite to /index.html is needed. Unknown paths get out/404.html.
-    # CSP note: connect-src lists the provider APIs and the default local Ollama URL.
+    # Custom domain: add getnutrivision.com and www.getnutrivision.com under the
+    # service's Settings → Custom Domains (see README "Custom domain").
+    # CSP note: connect-src lists the provider APIs, Open Food Facts (food search and
+    # barcode lookup) and the default local Ollama URL.
     # A custom Ollama base URL must be added here too (no upgrade-insecure-requests,
     # so http://localhost keeps working).
     headers:
@@ -33,7 +37,7 @@ services:
           style-src 'self' 'unsafe-inline';
           img-src 'self' data: blob:;
           font-src 'self';
-          connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai http://localhost:11434 http://127.0.0.1:11434;
+          connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai https://world.openfoodfacts.org http://localhost:11434 http://127.0.0.1:11434;
           worker-src 'self' blob:;
           manifest-src 'self';
           media-src 'self' blob:;

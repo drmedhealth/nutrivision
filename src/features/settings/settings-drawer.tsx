@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Segmented, Switch } from "@/components/ui/controls";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { Badge } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { AIError } from "@/lib/ai/errors";
@@ -62,6 +62,64 @@ function ProviderPicker() {
         })}
       </div>
     </fieldset>
+  );
+}
+
+const CUSTOM = "__custom__";
+
+/** Real dropdown of known vision models, plus "Custom model…" for any other id. */
+export function ModelPicker({ id }: { id: ProviderId }) {
+  const meta = PROVIDERS[id];
+  const model = useSettingsStore((s) => s.configs[id].model);
+  const updateConfig = useSettingsStore((s) => s.updateConfig);
+  const known = meta.modelOptions.some((o) => o.id === model);
+  // The model id that was selected when the user picked "Custom model…". Deriving from it
+  // (instead of a boolean) collapses the custom field again when the model changes
+  // elsewhere, e.g. via "Defaults".
+  const [customFrom, setCustomFrom] = useState<string | null>(null);
+  const showCustom = !known || customFrom === model;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label="Model" hint={`Default: ${meta.defaultModel}. Vision support: ${meta.vision}.`}>
+        {(props) => (
+          <Select
+            {...props}
+            value={showCustom ? CUSTOM : model}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next === CUSTOM) {
+                setCustomFrom(model);
+                return;
+              }
+              setCustomFrom(null);
+              updateConfig(id, { model: next });
+            }}
+          >
+            {meta.modelOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.id} ({o.note})
+              </option>
+            ))}
+            <option value={CUSTOM}>Custom model…</option>
+          </Select>
+        )}
+      </Field>
+      {showCustom ? (
+        <Field label="Custom model id" hint="Use any vision-capable model id your provider offers.">
+          {(props) => (
+            <Input
+              {...props}
+              value={known ? "" : model}
+              placeholder={meta.defaultModel}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => updateConfig(id, { model: e.target.value })}
+            />
+          )}
+        </Field>
+      ) : null}
+    </div>
   );
 }
 
@@ -181,24 +239,7 @@ function ProviderForm({ id }: { id: ProviderId }) {
         </Field>
       ) : null}
 
-      <Field label="Model" hint={`Default: ${meta.defaultModel}. Vision support: ${meta.vision}.`}>
-        {(props) => (
-          <>
-            <Input
-              {...props}
-              list={`models-${id}`}
-              value={config.model}
-              spellCheck={false}
-              onChange={(e) => updateConfig(id, { model: e.target.value })}
-            />
-            <datalist id={`models-${id}`}>
-              {meta.modelSuggestions.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </>
-        )}
-      </Field>
+      <ModelPicker id={id} />
 
       {meta.baseUrlEditable ? (
         <Field

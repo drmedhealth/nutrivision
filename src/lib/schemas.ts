@@ -285,3 +285,54 @@ export interface PlanRequest {
   cuisines: string;
   notes: string;
 }
+
+export const ChatTurnSchema = z.object({
+  id: z.string(),
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+});
+
+export const PlanRequestSchema = z.object({
+  days: z.number().int().min(1).max(7),
+  mealsPerDay: z.number().int().min(2).max(5),
+  budget: z.enum(PLAN_BUDGETS),
+  cuisines: z.string().max(200),
+  notes: z.string().max(400),
+});
+
+/** The latest generated meal plan, kept so it survives a reload. */
+export const SavedPlanSchema = z.object({
+  text: z.string(),
+  request: PlanRequestSchema,
+  createdAt: z.string(),
+  demo: z.boolean(),
+});
+export type SavedPlan = z.infer<typeof SavedPlanSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Favorites, water, weight                                            */
+/* ------------------------------------------------------------------ */
+
+export const FavoriteSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  name: z.string().min(1).max(80),
+  mealType: z.enum(MEAL_TYPES),
+  items: z.array(FoodItemSchema).min(1),
+  thumbnail: z.string().nullable(),
+});
+export type Favorite = z.infer<typeof FavoriteSchema>;
+
+export const WaterDaySchema = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  ml: z.number().min(0).max(20_000),
+});
+export type WaterDay = z.infer<typeof WaterDaySchema>;
+
+export const WeightEntrySchema = z.object({
+  id: z.string(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  kg: z.number().min(30).max(300),
+  createdAt: z.string(),
+});
+export type WeightEntry = z.infer<typeof WeightEntrySchema>;

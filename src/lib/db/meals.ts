@@ -1,62 +1,48 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { MealSchema, type Meal } from "@/lib/schemas";
-
-interface NutriVisionDB extends DBSchema {
-  meals: {
-    key: string;
-    value: Meal;
-    indexes: { "by-day": string; "by-created": string };
-  };
-}
-
-const DB_NAME = "nutrivision";
-const DB_VERSION = 1;
-
-let dbPromise: Promise<IDBPDatabase<NutriVisionDB>> | null = null;
-
-function db() {
-  dbPromise ??= openDB<NutriVisionDB>(DB_NAME, DB_VERSION, {
-    upgrade(database) {
-      const store = database.createObjectStore("meals", { keyPath: "id" });
-      store.createIndex("by-day", "day");
-      store.createIndex("by-created", "createdAt");
-    },
-  });
-  return dbPromise;
-}
-
-/** Drop rows that no longer match the schema instead of crashing the UI. */
-function valid(rows: unknown[]): Meal[] {
-  return rows.flatMap((r) => {
-    const parsed = MealSchema.safeParse(r);
-    return parsed.success ? [parsed.data] : [];
-  });
-}
+import { db, validRows } from "./core";
 
 export async function putMeal(meal: Meal): Promise<void> {
   await (await db()).put("meals", MealSchema.parse(meal));
+}
+
+export async function putMeals(meals: readonly Meal[]): Promise<void> {
+  const tx = (await db()).transaction("meals", "readwrite");
+  await Promise.all([...meals.map((m) => tx.store.put(MealSchema.parse(m))), tx.done]);
 }
 
 export async function deleteMeal(id: string): Promise<void> {
   await (await db()).delete("meals", id);
 }
 
-export async function getMealsForDays(days: readonly string[]): Promise<Meal[]> {
-  if (days.length === 0) return [];
-  const sorted = [...days].sort();
-  const first = sorted[0] ?? "";
-  const last = sorted[sorted.length - 1] ?? "";
+/** Meals whose day key is within [first, last] (inclusive), oldest first. */
+export async function getMealsInRange(first: string, last: string): Promise<Meal[]> {
   const rows = await (
     await db()
   ).getAllFromIndex("meals", "by-day", IDBKeyRange.bound(first, last));
+  return validRows(rows, MealSchema).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function getMealsForDays(days: readonly string[]): Promise<Meal[]> {
+  if (days.length === 0) return [];
+  const sorted = [...days].sort();
   const wanted = new Set(days);
-  return valid(rows)
-    .filter((m) => wanted.has(m.day))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const rows = await getMealsInRange(sorted[0] ?? "", sorted[sorted.length - 1] ?? "");
+  return rows.filter((m) => wanted.has(m.day));
+}
+
+/** Every distinct day that has at least one meal (for the calendar). */
+export async function getLoggedDays(): Promise<string[]> {
+  const out = new Set<string>();
+  let cursor = await (await db()).transaction("meals").store.index("by-day").openKeyCursor();
+  while (cursor) {
+    out.add(cursor.key);
+    cursor = await cursor.continue();
+  }
+  return [...out].sort();
 }
 
 export async function getAllMeals(): Promise<Meal[]> {
-  return valid(await (await db()).getAllFromIndex("meals", "by-created"));
+  return validRows(await (await db()).getAllFromIndex("meals", "by-created"), MealSchema);
 }
 
 export async function clearMeals(): Promise<void> {

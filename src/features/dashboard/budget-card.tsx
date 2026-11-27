@@ -54,7 +54,15 @@ function BudgetRow({ row }: { row: Row }) {
 }
 
 /** Remaining budget vs Mifflin-St Jeor-derived targets. */
-export function BudgetCard({ totals, targets }: { totals: Nutrients; targets: DailyTargets }) {
+export function BudgetCard({
+  totals,
+  targets,
+  label = "Today",
+}: {
+  totals: Nutrients;
+  targets: DailyTargets;
+  label?: string;
+}) {
   const rows: Row[] = [
     {
       label: "Calories",
@@ -70,7 +78,7 @@ export function BudgetCard({ totals, targets }: { totals: Nutrients; targets: Da
       unit: "g",
       kind: targets.phosphorus_mg_max ? "limit" : "goal",
     },
-    { label: "Fibre", value: totals.fiber_g, target: targets.fiber_g, unit: "g", kind: "goal" },
+    { label: "Fiber", value: totals.fiber_g, target: targets.fiber_g, unit: "g", kind: "goal" },
     {
       label: "Sugar",
       value: totals.sugar_g,
@@ -114,7 +122,7 @@ export function BudgetCard({ totals, targets }: { totals: Nutrients; targets: Da
       <CardHeader
         icon={<Wallet className="size-5" aria-hidden="true" />}
         title="Remaining budget"
-        description="Today vs your targets"
+        description={`${label} vs your targets`}
       />
       <ul className="space-y-3.5">
         {rows.map((r) => (

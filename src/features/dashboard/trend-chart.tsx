@@ -21,8 +21,23 @@ function niceMax(v: number): number {
   return Math.max(step, Math.ceil(v / step) * step);
 }
 
-/** Weekly calories as stacked macro-energy bars against the daily target. */
-export function TrendChart({ week, target }: { week: DaySummary[]; target: number }) {
+/** Daily calories as stacked macro-energy bars against the daily target. */
+export function TrendChart({
+  week,
+  target,
+  action,
+}: {
+  week: DaySummary[];
+  target: number;
+  action?: React.ReactNode;
+}) {
+  const long = week.length > 10;
+  const dayLabel = (day: string, i: number) =>
+    long
+      ? i % 5 === 0 || i === week.length - 1
+        ? String(Number(day.slice(8)))
+        : ""
+      : shortWeekday(day);
   const reduce = useReducedMotion();
   const data = week.map((d) => ({
     day: d.day,
@@ -47,12 +62,13 @@ export function TrendChart({ week, target }: { week: DaySummary[]; target: numbe
     <Card>
       <CardHeader
         icon={<TrendingUp className="size-5" aria-hidden="true" />}
-        title="7-day trend"
+        title={`${week.length}-day trend`}
         description={
           logged.length
             ? `Average ${avg.toLocaleString()} kcal on logged days · target ${target.toLocaleString()}`
-            : "Log meals to see your weekly trend"
+            : "Log meals to see your trend"
         }
+        action={action}
       />
       <ul className="mb-2 flex flex-wrap gap-4 text-xs text-fg-muted" aria-hidden="true">
         {SERIES.map((s) => (
@@ -70,7 +86,7 @@ export function TrendChart({ week, target }: { week: DaySummary[]; target: numbe
         viewBox={`0 0 ${W} ${H}`}
         className="h-auto w-full"
         role="img"
-        aria-label={`Calories over the last 7 days. ${data.map((d) => `${shortWeekday(d.day)} ${Math.round(d.kcal)} kcal`).join(", ")}. Daily target ${target} kcal.`}
+        aria-label={`Calories over ${week.length} days. ${data.map((d) => `${shortWeekday(d.day)} ${Math.round(d.kcal)} kcal`).join(", ")}. Daily target ${target} kcal.`}
       >
         {ticks.map((t) => (
           <g key={t}>
@@ -113,7 +129,7 @@ export function TrendChart({ week, target }: { week: DaySummary[]; target: numbe
                 );
               })}
               <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--fg-muted)">
-                {shortWeekday(d.day)}
+                {dayLabel(d.day, i)}
               </text>
             </g>
           );
@@ -129,7 +145,7 @@ export function TrendChart({ week, target }: { week: DaySummary[]; target: numbe
         />
       </svg>
       <table className="sr-only">
-        <caption>Daily calories and macros, last 7 days</caption>
+        <caption>Daily calories and macros, {week.length} days</caption>
         <thead>
           <tr>
             <th scope="col">Day</th>

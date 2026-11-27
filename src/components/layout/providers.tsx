@@ -3,7 +3,8 @@
 import { MotionConfig } from "framer-motion";
 import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect } from "react";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
+import { watchForUpdates } from "@/pwa/register";
 import { THEME_COLORS } from "@/lib/site";
 import { useProfileStore } from "@/stores/profile-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -58,6 +59,16 @@ function ServiceWorker() {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker
       .register("/sw.js")
+      .then((reg) =>
+        watchForUpdates(reg, navigator.serviceWorker, (apply) =>
+          toast("Update available", {
+            id: "sw-update",
+            description: "A new version of NutriVision is ready.",
+            duration: Infinity,
+            action: { label: "Reload", onClick: apply },
+          }),
+        ),
+      )
       .catch((err: unknown) => console.warn("Service worker registration failed", err));
   }, []);
   return null;

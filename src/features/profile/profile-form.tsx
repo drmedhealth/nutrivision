@@ -29,8 +29,12 @@ import {
   type Profile,
   type Sex,
 } from "@/lib/schemas";
+import type { UnitSystem } from "@/lib/units";
 import { useProfileStore } from "@/stores/profile-store";
+import { useSettingsStore } from "@/stores/settings-store";
 import { TargetsCard } from "./targets-card";
+import { HeightInput, WeightInput } from "./unit-inputs";
+import { WaterGoalField } from "./water-goal-field";
 
 function toggle<T>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
@@ -43,6 +47,9 @@ export function ProfileForm() {
   const saveProfile = useProfileStore((s) => s.saveProfile);
   const [draft, setDraft] = useState<Profile>(saved);
   const [errors, setErrors] = useState<Errors>({});
+  const units = useSettingsStore((s) => s.units);
+  const setUnits = useSettingsStore((s) => s.setUnits);
+  const [unitsKey, setUnitsKey] = useState(0);
   const preview = useMemo(() => {
     const parsed = ProfileSchema.safeParse(draft);
     return parsed.success ? computeTargets(parsed.data) : null;
@@ -68,6 +75,7 @@ export function ProfileForm() {
     }
     setErrors({});
     saveProfile(parsed.data);
+    useProfileStore.getState().setOnboardingDone(true);
     toast.success("Profile saved. Targets updated.");
   };
 
@@ -120,33 +128,37 @@ export function ProfileForm() {
                 />
               )}
             </Field>
-            <Field label="Height (cm)" error={errors.heightCm}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="number"
-                  inputMode="decimal"
-                  min={120}
-                  max={230}
-                  value={Number.isNaN(draft.heightCm) ? "" : draft.heightCm}
-                  onChange={(e) => set("heightCm", num(e.target.value))}
-                />
-              )}
-            </Field>
-            <Field label="Weight (kg)" error={errors.weightKg}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="number"
-                  inputMode="decimal"
-                  min={30}
-                  max={300}
-                  step="0.1"
-                  value={Number.isNaN(draft.weightKg) ? "" : draft.weightKg}
-                  onChange={(e) => set("weightKg", num(e.target.value))}
-                />
-              )}
-            </Field>
+            <div className="sm:col-span-2">
+              <span className="mb-1.5 block text-sm font-medium text-fg">Units</span>
+              <Segmented<UnitSystem>
+                label="Units"
+                value={units}
+                onChange={(u) => {
+                  setUnits(u);
+                  setUnitsKey((k) => k + 1);
+                }}
+                options={[
+                  { value: "metric", label: "Metric (cm, kg, g)" },
+                  { value: "imperial", label: "US (ft/in, lb, oz)" },
+                ]}
+              />
+            </div>
+            <div key={`h${unitsKey}`}>
+              <HeightInput
+                cm={draft.heightCm}
+                units={units}
+                error={errors.heightCm}
+                onChange={(v) => set("heightCm", v)}
+              />
+            </div>
+            <div key={`w${unitsKey}`}>
+              <WeightInput
+                kg={draft.weightKg}
+                units={units}
+                error={errors.weightKg}
+                onChange={(v) => set("weightKg", v)}
+              />
+            </div>
             <Field label="Activity level">
               {(p) => (
                 <Select
@@ -242,7 +254,7 @@ export function ProfileForm() {
                   </Select>
                 )}
               </Field>
-              <Field label="Favourite cuisines" hint="Used by the meal planner.">
+              <Field label="Favorite cuisines" hint="Used by the meal planner.">
                 {(p) => (
                   <Input
                     {...p}
@@ -256,6 +268,8 @@ export function ProfileForm() {
             </div>
           </div>
         </Card>
+
+        <WaterGoalField profile={draft} />
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" size="lg">

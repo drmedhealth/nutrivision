@@ -52,7 +52,7 @@ function loadWorker(fetchImpl: (req: Request) => Promise<Response>) {
     await new Promise((r) => setTimeout(r, 0)); // let async cache writes settle
     return res;
   }
-  return { dispatch, store, cache };
+  return { dispatch, store, cache, self, listeners };
 }
 
 const basic = (body: string, status = 200) => {
@@ -62,6 +62,24 @@ const basic = (body: string, status = 200) => {
 };
 
 describe("service worker", () => {
+  it("waits for the page's SKIP_WAITING message instead of activating on install", async () => {
+    const { self, listeners } = loadWorker(async () => basic("ok"));
+    let installed: Promise<unknown> = Promise.resolve();
+    listeners.install?.({ waitUntil: (p: Promise<unknown>) => (installed = p) });
+    await installed;
+    expect(self.skipWaiting).not.toHaveBeenCalled();
+    listeners.message?.({ data: { type: "SKIP_WAITING" } });
+    expect(self.skipWaiting).toHaveBeenCalledTimes(1);
+  });
+
+  it("never intercepts Open Food Facts lookups", async () => {
+    const { dispatch } = loadWorker(async () => basic("ok"));
+    const res = await dispatch(
+      new Request("https://world.openfoodfacts.org/api/v2/product/3017620422003.json"),
+    );
+    expect(res).toBeNull();
+  });
+
   it("never intercepts cross-origin provider calls", async () => {
     const fetchImpl = vi.fn(async () => basic("{}"));
     const { dispatch, cache } = loadWorker(fetchImpl);

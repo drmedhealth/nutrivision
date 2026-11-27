@@ -27,8 +27,7 @@ export const useProfileStore = create<ProfileState>()(
       completed: false,
       onboardingDone: false,
       waterGoalMl: null,
-      saveProfile: (profile) =>
-        set({ profile: ProfileSchema.parse(profile), completed: true, onboardingDone: true }),
+      saveProfile: (profile) => set({ profile: ProfileSchema.parse(profile), completed: true }),
       resetProfile: () => set({ profile: DEFAULT_PROFILE, completed: false }),
       setWeight: (kg) =>
         set((s) => {

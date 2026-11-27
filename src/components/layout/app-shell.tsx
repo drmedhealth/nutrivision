@@ -1,14 +1,19 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Command as CommandIcon, Settings } from "lucide-react";
+import { Command as CommandIcon, HeartHandshake, Menu, Settings, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { ConfirmHost } from "@/components/ui/confirm-host";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { Kbd } from "@/components/ui/misc";
+import { Sheet } from "@/components/ui/sheet";
+import { OnboardingDialog } from "@/features/onboarding/onboarding-dialog";
 import { useAIMode } from "@/features/settings/active-provider";
 import { SettingsDrawer } from "@/features/settings/settings-drawer";
 import { PROVIDERS } from "@/lib/ai/providers";
+import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils/cn";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -30,6 +35,7 @@ function Logo() {
   );
 }
 
+/** Demo / live / no-key indicator. Shown on every screen size. */
 function ModeBadge() {
   const mode = useAIMode();
   const hydrated = useUIStore((s) => s.hydrated);
@@ -42,7 +48,7 @@ function ModeBadge() {
       type="button"
       onClick={openSettings}
       className={cn(
-        "hidden h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium md:inline-flex",
+        "inline-flex h-8 max-w-[9rem] items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium sm:px-3",
         mode === "none"
           ? "border-accent-2 text-accent-2"
           : "border-border-strong text-fg-muted hover:text-fg",
@@ -52,11 +58,11 @@ function ModeBadge() {
       <span
         aria-hidden="true"
         className={cn(
-          "size-1.5 rounded-full",
+          "size-1.5 shrink-0 rounded-full",
           mode === "live" ? "bg-success" : mode === "demo" ? "bg-accent-2" : "bg-danger",
         )}
       />
-      {text}
+      <span className="truncate">{text}</span>
     </button>
   );
 }
@@ -95,7 +101,7 @@ function MobileNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="glass fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-2xl px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="glass fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-2xl px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden print:hidden"
     >
       {NAV_ITEMS.slice(1).map((item) => {
         const active = isActive(pathname, item.href);
@@ -128,6 +134,113 @@ function MobileNav({ pathname }: { pathname: string }) {
   );
 }
 
+const SECONDARY_LINKS = [
+  { href: "/privacy/", label: "Privacy" },
+  { href: "/terms/", label: "Terms & accessibility" },
+  { href: "/support/", label: "Support the project" },
+] as const;
+
+/** Full navigation for small screens (the bottom bar only fits the five main routes). */
+function MobileMenu({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex size-9 items-center justify-center rounded-xl text-fg-muted hover:bg-surface-2 hover:text-fg lg:hidden"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+      >
+        <Menu className="size-5" aria-hidden="true" />
+      </button>
+      <Sheet open={open} onOpenChange={setOpen} title="Menu">
+        <nav aria-label="Menu" className="space-y-6">
+          <ul className="space-y-1">
+            {[...NAV_ITEMS, ...SECONDARY_LINKS].map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-11 items-center rounded-xl px-3 text-sm font-medium",
+                      active
+                        ? "bg-accent-soft text-fg"
+                        : "text-fg-muted hover:bg-surface-2 hover:text-fg",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-medium text-fg">Theme</span>
+            <ThemeToggle size="md" />
+          </div>
+          <a
+            href={SITE.repo}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-border-strong text-sm font-medium text-fg hover:bg-surface-2"
+          >
+            <Star className="size-4" aria-hidden="true" /> Star on GitHub
+          </a>
+        </nav>
+      </Sheet>
+    </>
+  );
+}
+
+const footerLink = "underline-offset-2 hover:text-fg hover:underline";
+
+function Footer() {
+  return (
+    <footer className="mb-24 border-t border-border lg:mb-0 print:hidden">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6">
+        <Disclaimer compact />
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-muted">
+          <a className={footerLink} href={SITE.repo} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <a className={footerLink} href={SITE.repo} target="_blank" rel="noreferrer">
+            ⭐ Star on GitHub
+          </a>
+          <a className={footerLink} href={SITE.newIssue} target="_blank" rel="noreferrer">
+            Report an issue
+          </a>
+          <Link className={footerLink} href="/privacy/">
+            Privacy
+          </Link>
+          <Link className={footerLink} href="/terms/">
+            Terms
+          </Link>
+          <Link className={footerLink} href="/support/">
+            Support
+          </Link>
+        </nav>
+        <p className="text-xs text-fg-subtle">
+          Developed by <span className="font-semibold text-fg">Dr. Nilesh Panchal</span> · Open
+          source · MIT · Food data from{" "}
+          <a
+            className={footerLink}
+            href="https://world.openfoodfacts.org"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open Food Facts
+          </a>{" "}
+          (ODbL)
+        </p>
+      </div>
+    </footer>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const openSettings = useUIStore((s) => s.openSettings);
@@ -142,14 +255,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="glass sticky top-0 z-40 border-x-0 border-t-0 !shadow-none">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+      <header className="glass sticky top-0 z-40 border-x-0 border-t-0 !shadow-none print:hidden">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-6">
             <Logo />
             <DesktopNav pathname={pathname} />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <ModeBadge />
+            <Link
+              href="/support/"
+              className="hidden h-9 items-center gap-1.5 rounded-xl px-2 text-sm text-fg-muted hover:text-fg xl:inline-flex"
+            >
+              <HeartHandshake className="size-4" aria-hidden="true" /> Support
+            </Link>
+            <a
+              href={SITE.repo}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-border-strong px-3 text-sm text-fg-muted hover:text-fg md:inline-flex"
+              aria-label="Star NutriVision on GitHub"
+            >
+              <Star className="size-4" aria-hidden="true" />
+              <span className="hidden xl:inline">Star</span>
+            </a>
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -160,7 +289,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="hidden md:inline">Search</span>
               <Kbd>⌘K</Kbd>
             </button>
-            <ThemeToggle />
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
             <button
               type="button"
               onClick={openSettings}
@@ -169,6 +300,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Settings className="size-5" aria-hidden="true" />
             </button>
+            <MobileMenu pathname={pathname} />
           </div>
         </div>
       </header>
@@ -176,32 +308,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-32 outline-none lg:pb-16"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-32 outline-none lg:pb-16 print:p-0"
       >
         {children}
       </main>
 
-      <footer className="mb-24 border-t border-border lg:mb-0">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <Disclaimer compact />
-          <p className="shrink-0 text-xs text-fg-subtle">
-            Developed by <span className="font-semibold text-fg">Dr. Nilesh Panchal</span> · Open
-            source · MIT ·{" "}
-            <a
-              className="underline underline-offset-2 hover:text-fg"
-              href="https://github.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub
-            </a>
-          </p>
-        </div>
-      </footer>
+      <Footer />
 
       <MobileNav pathname={pathname} />
       <SettingsDrawer />
       <CommandPalette />
+      <OnboardingDialog />
+      <ConfirmHost />
     </div>
   );
 }

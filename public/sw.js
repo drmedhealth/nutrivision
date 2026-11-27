@@ -9,18 +9,33 @@
  *
  * VERSION is stamped with the build ID by scripts/stamp-sw-version.mjs at
  * postbuild, so every deploy installs a fresh SW and prunes old caches.
+ *
+ * Updates: a new SW waits until the page asks it to take over (the app shows
+ * an "Update available — Reload" toast and posts SKIP_WAITING), so a running
+ * tab never ends up with HTML from one deploy and chunks from another.
  */
 const VERSION = "nv-dev";
-const SHELL = ["/", "/analyze/", "/dashboard/", "/planner/", "/chat/", "/profile/", "/manifest.webmanifest", "/icons/icon-192.png"];
+const SHELL = [
+  "/",
+  "/analyze/",
+  "/dashboard/",
+  "/planner/",
+  "/chat/",
+  "/profile/",
+  "/privacy/",
+  "/terms/",
+  "/support/",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+];
 const SECRET_HEADERS = ["authorization", "x-api-key", "x-goog-api-key", "api-key"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((cache) => cache.addAll(SHELL))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)));
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

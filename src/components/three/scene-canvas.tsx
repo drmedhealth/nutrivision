@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
 import { useEffectiveQuality, useScenePalette, useSceneMotion } from "./scene-config";
+import { installThreeConsoleFilter } from "./three-console";
+
+installThreeConsoleFilter();
 
 /** True while the element is on screen and the tab is visible. */
 function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {

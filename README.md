@@ -13,11 +13,21 @@ NutriVision is an open-source, local-first web app (installable PWA) that analyz
 > [!IMPORTANT]
 > NutriVision gives **estimates only**. It is **not medical or dietetic advice**. Always consult a registered dietitian or your clinician, especially for **CKD**, **pregnancy**, diabetes medication or eating disorders.
 
-| Home (dark)                             | Analysis (light)                                | Daily log                                    | Mobile                                 |
-| --------------------------------------- | ----------------------------------------------- | -------------------------------------------- | -------------------------------------- |
-| ![Home](docs/screenshots/home-dark.png) | ![Analysis](docs/screenshots/analyze-light.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Mobile](docs/screenshots/mobile.png) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-light.png">
+  <img alt="NutriVision home page: the headline 'Snap a meal. Know what it means for your health.' next to a 3D food orb surrounded by nutrient spheres" src="docs/screenshots/home-dark.png">
+</picture>
 
-<sub>Screenshots are from demo mode in version 0.1. Replace the files in `docs/screenshots/` as the UI evolves.</sub>
+| Meal analysis (dark)                                                                                                                                                   | Daily log (light)                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Demo salmon bowl analyzed: the 3D nutrient burst settling into macro rings beside 628 kcal, protein, carbs, fat and fiber totals](docs/screenshots/analyze-dark.png) | ![Dashboard with two demo meals logged: calorie and macro rings, the meal list with scores, and the remaining daily budget](docs/screenshots/dashboard-light.png) |
+
+| Mobile (dark)                                                                                                                | Support page (light)                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Home page on a 390 px phone with the hero, call-to-action buttons and bottom navigation](docs/screenshots/mobile-dark.png) | ![Support page with GitHub Sponsors, Ko-fi and Buy Me a Coffee buttons and Bitcoin and Ethereum QR codes](docs/screenshots/support-light.png) |
+
+<sub>Captured from [getnutrivision.com](https://getnutrivision.com) in demo mode (version 0.2.0).</sub>
 
 ---
 

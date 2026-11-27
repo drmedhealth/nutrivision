@@ -53,8 +53,7 @@ export function useAnalyze() {
           },
         });
         if (ctrl.signal.aborted) return;
-        if (draft.items.length === 0)
-          toast.warning("No food detected. You can add items manually.");
+        if (draft.items.length === 0) toast.warning("No food detected. You can add items by hand.");
         useAnalysisStore.getState().succeed(draft);
       } catch (err) {
         handleError(err, ctrl, controller.current);

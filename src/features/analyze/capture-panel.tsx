@@ -1,12 +1,13 @@
 "use client";
 
 import { Camera, ImageUp, KeyRound, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { SAMPLE_MEALS, type SampleMeal } from "@/features/demo/sample-meals";
 import { useAIMode } from "@/features/settings/active-provider";
+import { UNSUPPORTED_IMAGE_MESSAGE, looksLikeUnsupportedImage } from "@/lib/image/compress";
 import { cn } from "@/lib/utils/cn";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -53,8 +54,36 @@ export function CapturePanel({
   const [cameraOpen, setCameraOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
 
+  // Dropping a file anywhere else on the page must not navigate away from the app.
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", block);
+    window.addEventListener("drop", block);
+    return () => {
+      window.removeEventListener("dragover", block);
+      window.removeEventListener("drop", block);
+    };
+  }, []);
+
+  /** Drop handlers for the demo / no-key cards: explain instead of ignoring the file. */
+  const explainDrop = {
+    onDragOver: (e: React.DragEvent) => e.preventDefault(),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      if (!e.dataTransfer.files.length) return;
+      toast.info(
+        mode === "demo"
+          ? "Demo mode uses sample meals. Turn demo mode off and add a key to analyze your own photo."
+          : "Add an API key (or try demo mode) to analyze your own photo.",
+      );
+    },
+  };
+
   const accept = (file: File | undefined) => {
     if (!file) return;
+    if (looksLikeUnsupportedImage(file)) return toast.error(UNSUPPORTED_IMAGE_MESSAGE);
     if (!file.type.startsWith("image/")) return toast.error("Please choose an image file.");
     if (file.size > MAX_UPLOAD_BYTES) return toast.error("That image is larger than 25 MB.");
     onFile(file);
@@ -68,11 +97,11 @@ export function CapturePanel({
 
   if (mode === "demo") {
     return (
-      <Card>
+      <Card {...explainDrop}>
         <CardHeader
           icon={<Sparkles className="size-5" aria-hidden="true" />}
           title="Demo mode: pick a sample meal"
-          description="Pre-computed analyses, no API key needed. Turn demo mode off in Settings to analyse your own photos."
+          description="Pre-computed analyses, no API key needed. Turn demo mode off in Settings to analyze your own photos."
         />
         <SamplePicker onPick={onSample} />
       </Card>
@@ -81,7 +110,7 @@ export function CapturePanel({
 
   if (mode === "none") {
     return (
-      <Card className="text-center">
+      <Card className="text-center" {...explainDrop}>
         <KeyRound className="mx-auto mb-3 size-10 text-accent" aria-hidden="true" />
         <h2 className="text-lg font-semibold">Connect an AI provider</h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-fg-muted">

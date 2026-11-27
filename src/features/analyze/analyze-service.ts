@@ -1,6 +1,6 @@
 import { ANALYSIS_USER_PROMPT, analysisSystemPrompt } from "@/lib/ai/prompts";
 import type { AIProvider } from "@/lib/ai/types";
-import { THUMBNAIL_DIMENSION, compressImage } from "@/lib/image/compress";
+import { compressWithThumbnail } from "@/lib/image/compress";
 import { toFoodItems } from "@/lib/nutrition/totals";
 import {
   MealAnalysisLLMSchema,
@@ -48,13 +48,9 @@ export async function analyzePhoto(
     onPreview?: (dataUrl: string) => void;
   },
 ): Promise<AnalysisDraft> {
-  const image = await compressImage(file);
+  // One full-resolution decode; the thumbnail is made from the downscaled copy.
+  const { image, thumbnail: thumb } = await compressWithThumbnail(file);
   ctx.onPreview?.(image.dataUrl);
-  const thumb = await compressImage(file, {
-    maxDimension: THUMBNAIL_DIMENSION,
-    quality: 0.7,
-    maxBytes: 40_000,
-  });
   const analysis = await provider.generateJSON(
     MealAnalysisLLMSchema,
     [{ role: "user", content: ANALYSIS_USER_PROMPT }],

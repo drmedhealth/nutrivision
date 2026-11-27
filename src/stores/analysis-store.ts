@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { FoodItem, MealType, SwapSuggestion } from "@/lib/schemas";
+import { guessMealType } from "@/lib/utils/date";
 
 export type AnalysisStatus = "idle" | "analyzing" | "ready" | "error";
 
@@ -31,6 +32,9 @@ interface AnalysisState {
   reset: () => void;
   updateItem: (id: string, patch: Partial<Pick<FoodItem, "name" | "portionG">>) => void;
   removeItem: (id: string) => void;
+  addItem: (item: FoodItem) => void;
+  /** Start an empty draft for logging foods by hand (no photo). */
+  startManual: (patch?: Partial<AnalysisDraft>) => void;
   setMeta: (patch: Partial<Pick<AnalysisDraft, "name" | "mealType">>) => void;
 }
 
@@ -66,5 +70,26 @@ export const useAnalysisStore = create<AnalysisState>()((set) => ({
     set((s) =>
       s.draft ? { draft: { ...s.draft, items: s.draft.items.filter((i) => i.id !== id) } } : s,
     ),
+  addItem: (item) =>
+    set((s) => (s.draft ? { draft: { ...s.draft, items: [...s.draft.items, item] } } : s)),
+  startManual: (patch = {}) =>
+    set((s) => ({
+      status: "ready",
+      error: null,
+      pendingImage: null,
+      burstKey: s.burstKey + 1,
+      draft: {
+        name: "",
+        mealType: guessMealType(),
+        items: [],
+        overallConfidence: 1,
+        aiSwaps: [],
+        notes: "",
+        imageDataUrl: null,
+        thumbnail: null,
+        source: "manual",
+        ...patch,
+      },
+    })),
   setMeta: (patch) => set((s) => (s.draft ? { draft: { ...s.draft, ...patch } } : s)),
 }));

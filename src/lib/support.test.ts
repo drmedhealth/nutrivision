@@ -6,11 +6,10 @@ describe("SUPPORT addresses", () => {
     expect(SUPPORT.btc).toBe("bc1q9zzd3725w54uxh6wuty4cw2ua0myk8m42hr86t");
   });
 
-  it("shows Buy Me a Coffee (configured) and hides Ko-fi (placeholder)", () => {
+  it("shows every configured donation button", () => {
     expect(SUPPORT.buyMeACoffee).toBe("https://buymeacoffee.com/drnileshlp");
-    const ids = supportButtons().map((b) => b.id);
-    expect(ids).toContain("bmc");
-    expect(ids).not.toContain("kofi");
+    expect(SUPPORT.kofi).toBe("https://ko-fi.com/drnileshlp");
+    expect(supportButtons().map((b) => b.id)).toEqual(["github", "kofi", "bmc"]);
   });
 
   it("pins the official ETH address exactly", () => {
@@ -25,6 +24,9 @@ describe("SUPPORT addresses", () => {
 describe("supportButtons", () => {
   it("hides Ko-fi and Buy Me a Coffee while they hold placeholder usernames", () => {
     expect(isPlaceholderLink("https://ko-fi.com/KOFI_USERNAME")).toBe(true);
+    expect(
+      supportButtons({ ...SUPPORT, kofi: "https://ko-fi.com/KOFI_USERNAME" }).map((b) => b.id),
+    ).toEqual(["github", "bmc"]);
     expect(supportButtons(SUPPORT).map((b) => b.id)).toEqual(
       [
         "github",

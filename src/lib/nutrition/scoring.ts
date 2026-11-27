@@ -1,6 +1,7 @@
 import type {
   DailyTargets,
   FoodItem,
+  MealGrade,
   MealScore,
   Profile,
   ScoreReason,
@@ -306,7 +307,7 @@ const allergyRule: Rule = ({ profile, items, add }) => {
   }
 };
 
-const dietRule: Rule = ({ profile, items, total, add }) => {
+const dietConflictRule: Rule = ({ profile, items, add }) => {
   const conflicts = DIET_CONFLICTS[profile.dietStyle];
   if (conflicts) {
     for (const item of items) {
@@ -319,6 +320,9 @@ const dietRule: Rule = ({ profile, items, total, add }) => {
       }
     }
   }
+};
+
+const ketoRule: Rule = ({ profile, total, add }) => {
   if (profile.dietStyle === "keto") {
     const net = total.carbs_g - total.fiber_g;
     if (net > 20) {
@@ -343,18 +347,27 @@ const RULES: readonly Rule[] = [
   cholesterolRule,
   pregnancyRule,
   allergyRule,
-  dietRule,
+  dietConflictRule,
+  ketoRule,
 ];
 
-export function gradeFor(score: number): MealScore["grade"] {
+/** Rules that flag safety issues regardless of calories. */
+const SAFETY_RULES: readonly Rule[] = [pregnancyRule, allergyRule, dietConflictRule];
+
+export function gradeFor(score: number): MealGrade {
   if (score >= 80) return "excellent";
   if (score >= 65) return "good";
   if (score >= 45) return "fair";
   return "poor";
 }
 
+/** Items that count: a 0 g portion contributes nothing and must not trigger rules. */
+export function activeItems<T extends Pick<FoodItem, "portionG">>(items: readonly T[]): T[] {
+  return items.filter((i) => i.portionG > 0);
+}
+
 export function scoreMeal(
-  items: readonly FoodItem[],
+  allItems: readonly FoodItem[],
   profile: Profile,
   targets: DailyTargets,
   aiSwaps: readonly SwapSuggestion[] = [],
@@ -363,6 +376,7 @@ export function scoreMeal(
   const reasons: ScoreReason[] = [];
   const swaps: SwapSuggestion[] = [];
   const swapTags = new Set<string>();
+  const items = activeItems(allItems);
   const total = sumItems(items);
 
   const ctx: RuleContext = {
@@ -379,12 +393,31 @@ export function scoreMeal(
     swapTags,
   };
 
-  if (items.length === 0 || total.calories <= 0) {
+  if (items.length === 0) {
     return {
       score: 0,
-      grade: "poor",
+      grade: "na",
       reasons: [
         { tone: "info", text: "Add at least one food item to score this meal.", source: "general" },
+      ],
+      swaps: [],
+      glycemicLoad: 0,
+    };
+  }
+
+  if (total.calories <= 0) {
+    // Water, black coffee, plain tea: nothing to grade, but safety rules still apply.
+    for (const rule of SAFETY_RULES) rule(ctx);
+    return {
+      score: 0,
+      grade: "na",
+      reasons: [
+        {
+          tone: "info",
+          text: "No calories, so there is nothing to score (water, black coffee and plain tea are fine).",
+          source: "general",
+        },
+        ...reasons,
       ],
       swaps: [],
       glycemicLoad: 0,

@@ -219,3 +219,44 @@ describe("glycaemic load with unknown GI", () => {
     expect(texts.some((t) => /no glycaemic-index estimate/.test(t))).toBe(true);
   });
 });
+
+describe("zero-gram and zero-calorie items", () => {
+  it("ignores items at 0 g for allergen and pregnancy rules", () => {
+    const profile = p({ allergies: ["peanut"], conditions: ["pregnancy"] });
+    const result = score(
+      [
+        makeItem("Rice", 150, { calories: 190, carbs_g: 42 }),
+        { ...makeItem("Peanut sauce", 30, { calories: 120, fat_g: 10 }), portionG: 0 },
+        { ...makeItem("Sushi", 100, { calories: 150 }), portionG: 0 },
+      ],
+      profile,
+    );
+    expect(result.reasons.some((r) => r.source === "allergy")).toBe(false);
+    expect(result.reasons.some((r) => r.source === "pregnancy" && r.tone === "negative")).toBe(
+      false,
+    );
+  });
+
+  it("treats a meal whose items are all 0 g as unscorable", () => {
+    const result = score([{ ...makeItem("Rice", 100, { calories: 130 }), portionG: 0 }], p());
+    expect(result.grade).toBe("na");
+  });
+
+  it("gives water or black coffee an n/a score instead of 0/poor", () => {
+    const result = score(
+      [makeItem("Water", 500, {}), makeItem("Black coffee", 240, { potassium_mg: 110 })],
+      p(),
+    );
+    expect(result.grade).toBe("na");
+    expect(result.reasons[0]?.text).toMatch(/nothing to score/);
+  });
+
+  it("still flags allergens on zero-calorie items", () => {
+    const result = score(
+      [makeItem("Peanut flavored water", 500, {})],
+      p({ allergies: ["peanut"] }),
+    );
+    expect(result.grade).toBe("na");
+    expect(result.reasons.some((r) => r.source === "allergy")).toBe(true);
+  });
+});

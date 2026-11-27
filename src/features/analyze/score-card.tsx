@@ -4,6 +4,7 @@ import { ArrowRight, CircleAlert, CircleCheck, Info, Repeat2 } from "lucide-reac
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/misc";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { GRADE_COLOR, GRADE_TONE, gradeLabel, scoreText } from "@/lib/nutrition/grade-display";
 import type { MealScore, ReasonTone } from "@/lib/schemas";
 
 const TONE_ICON: Record<ReasonTone, React.ReactNode> = {
@@ -12,38 +13,25 @@ const TONE_ICON: Record<ReasonTone, React.ReactNode> = {
   info: <Info className="size-4 text-fg-subtle" aria-hidden="true" />,
 };
 
-const GRADE_TONE = {
-  excellent: "success",
-  good: "accent",
-  fair: "warning",
-  poor: "danger",
-} as const;
-const SCORE_COLOR = {
-  excellent: "var(--success)",
-  good: "var(--accent)",
-  fair: "var(--warning)",
-  poor: "var(--danger)",
-} as const;
-
 export function ScoreCard({ score, showGlycemic }: { score: MealScore; showGlycemic: boolean }) {
   return (
     <Card>
       <CardHeader
         title="Meal score for your profile"
         description="Rule-based and explainable. Each reason shows where points came from."
-        action={<Badge tone={GRADE_TONE[score.grade]}>{score.grade}</Badge>}
+        action={<Badge tone={GRADE_TONE[score.grade]}>{gradeLabel(score.grade)}</Badge>}
       />
       <div className="flex flex-col gap-6 sm:flex-row">
         <div className="flex shrink-0 flex-col items-center gap-2">
           <ProgressRing
-            value={score.score}
+            value={score.grade === "na" ? 0 : score.score}
             max={100}
             size={120}
             stroke={12}
-            color={SCORE_COLOR[score.grade]}
+            color={GRADE_COLOR[score.grade]}
             label="Score"
-            valueLabel={`${score.score}`}
-            sublabel="/ 100"
+            valueLabel={scoreText(score)}
+            sublabel={score.grade === "na" ? "not scored" : "/ 100"}
           />
           {showGlycemic ? (
             <p className="text-xs text-fg-muted">

@@ -222,9 +222,12 @@ export interface SwapSuggestion {
   why: string;
 }
 
+export type MealGrade = "excellent" | "good" | "fair" | "poor";
+
 export interface MealScore {
   score: number;
-  grade: "excellent" | "good" | "fair" | "poor";
+  /** "na" = not scorable (no food, or only zero-calorie items such as water). */
+  grade: MealGrade | "na";
   reasons: ScoreReason[];
   swaps: SwapSuggestion[];
   glycemicLoad: number;

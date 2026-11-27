@@ -4,19 +4,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/misc";
+import { GRADE_TONE, scoreText } from "@/lib/nutrition/grade-display";
 import { MEAL_TYPE_LABELS } from "@/lib/nutrition/labels";
 import { scoreMeal } from "@/lib/nutrition/scoring";
 import { sumItems } from "@/lib/nutrition/totals";
 import type { DailyTargets, Meal, Profile } from "@/lib/schemas";
 import { formatTime } from "@/lib/utils/date";
 import { useLogStore } from "@/stores/log-store";
-
-const GRADE_TONE = {
-  excellent: "success",
-  good: "accent",
-  fair: "warning",
-  poor: "danger",
-} as const;
 
 export function MealList({
   meals,
@@ -76,7 +70,7 @@ export function MealList({
               </div>
               <Badge tone={GRADE_TONE[score.grade]}>
                 <span className="sr-only">Score </span>
-                {score.score}
+                {scoreText(score)}
               </Badge>
               <button
                 type="button"

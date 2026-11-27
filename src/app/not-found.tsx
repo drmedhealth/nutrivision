@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "Page not found",
   robots: { index: false },
+  // A 404 must not claim the home page as its canonical URL.
+  alternates: { canonical: null },
 };
 
 const LINKS = [

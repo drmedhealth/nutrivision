@@ -44,6 +44,10 @@ test("uploaded photos are re-encoded without EXIF (GPS) before reaching the prov
         version: 1,
       }),
     );
+    localStorage.setItem(
+      "nutrivision.profile.v1",
+      JSON.stringify({ state: { onboardingDone: true }, version: 1 }),
+    );
   });
 
   let sentImage: string | undefined;

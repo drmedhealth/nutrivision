@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    // Manifest colours are static; the in-page <meta name="theme-color"> follows the chosen theme.
+    // Manifest colors are static; the in-page <meta name="theme-color"> follows the chosen theme.
     background_color: THEME_COLORS.dark,
     theme_color: THEME_COLORS.dark,
     categories: ["health", "food", "lifestyle"],

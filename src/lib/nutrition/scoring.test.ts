@@ -85,7 +85,7 @@ describe("scoreMeal", () => {
     expect(s.reasons[0]?.text).toMatch(/add at least one/i);
   });
 
-  it("flags high glycaemic load for type 2 diabetes and suggests swaps", () => {
+  it("flags high glycemic load for type 2 diabetes and suggests swaps", () => {
     const s = score(burgerMeal, p({ conditions: ["type2_diabetes"] }));
     expect(s.glycemicLoad).toBeGreaterThan(20);
     expect(s.reasons.some((r) => r.source === "type2_diabetes" && r.tone === "negative")).toBe(
@@ -94,7 +94,7 @@ describe("scoreMeal", () => {
     expect(s.swaps.some((sw) => sw.from === "Cola")).toBe(true);
   });
 
-  it("rewards low glycaemic load for PCOS", () => {
+  it("rewards low glycemic load for PCOS", () => {
     const s = score(salmonBowl, p({ conditions: ["pcos"] }));
     expect(s.reasons.some((r) => r.source === "pcos" && r.tone === "positive")).toBe(true);
   });
@@ -199,7 +199,7 @@ describe("pregnancy food safety", () => {
   });
 });
 
-describe("glycaemic load with unknown GI", () => {
+describe("glycemic load with unknown GI", () => {
   it("does not call a carb-heavy meal 'low GL' when GI estimates are missing", () => {
     const diabetic = p({ conditions: ["type2_diabetes"] });
     const result = score(
@@ -215,8 +215,8 @@ describe("glycaemic load with unknown GI", () => {
       diabetic,
     );
     const texts = result.reasons.filter((r) => r.source === "type2_diabetes").map((r) => r.text);
-    expect(texts.some((t) => /Low glycaemic load/.test(t))).toBe(false);
-    expect(texts.some((t) => /no glycaemic-index estimate/.test(t))).toBe(true);
+    expect(texts.some((t) => /Low glycemic load/.test(t))).toBe(false);
+    expect(texts.some((t) => /no glycemic-index estimate/.test(t))).toBe(true);
   });
 });
 

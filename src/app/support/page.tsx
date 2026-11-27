@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/support/" },
 };
 
-/** QR codes are rendered at build time as plain SVG with solid colours (no network, no JS). */
+/** QR codes are rendered at build time as plain SVG with solid colors (no network, no JS). */
 function qrSvg(value: string): Promise<string> {
   return QRCode.toString(value, {
     type: "svg",

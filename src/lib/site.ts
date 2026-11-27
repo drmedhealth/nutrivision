@@ -32,5 +32,5 @@ export const SITE = {
   ],
 } as const;
 
-/** Browser UI colours per theme (must match --bg in globals.css). */
+/** Browser UI colors per theme (must match --bg in globals.css). */
 export const THEME_COLORS = { light: "#f5f7f0", dark: "#0b0f0a" } as const;

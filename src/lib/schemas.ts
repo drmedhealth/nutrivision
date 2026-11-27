@@ -86,7 +86,7 @@ export const MealAnalysisLLMSchema = z.object({
         glycemic_index: z
           .number()
           .nullable()
-          .describe("Typical glycaemic index (0-100) or null if not applicable"),
+          .describe("Typical glycemic index (0-100) or null if not applicable"),
         food_group: FoodGroupSchema,
       }),
     )

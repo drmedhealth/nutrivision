@@ -30,7 +30,7 @@ export function profileSummary(profile: Profile, targets: DailyTargets): string 
     `Diet style: ${DIET_LABELS[profile.dietStyle]}`,
     profile.cuisines ? `Preferred cuisines: ${profile.cuisines}` : null,
     `Sex ${profile.sex}, age ${profile.age}, ${profile.heightCm} cm, ${profile.weightKg} kg, activity ${profile.activity}`,
-    `Daily targets: ${targets.calories} kcal, protein ${targets.protein_g} g, carbs ${targets.carbs_g} g, fat ${targets.fat_g} g, fibre ≥${targets.fiber_g} g, sugar ≤${targets.sugar_g_max} g, sodium ≤${targets.sodium_mg_max} mg${targets.potassiumIsLimit ? `, potassium ≤${targets.potassium_mg} mg` : ""}${targets.phosphorus_mg_max ? `, phosphorus ≤${targets.phosphorus_mg_max} mg` : ""}`,
+    `Daily targets: ${targets.calories} kcal, protein ${targets.protein_g} g, carbs ${targets.carbs_g} g, fat ${targets.fat_g} g, fiber ≥${targets.fiber_g} g, sugar ≤${targets.sugar_g_max} g, sodium ≤${targets.sodium_mg_max} mg${targets.potassiumIsLimit ? `, potassium ≤${targets.potassium_mg} mg` : ""}${targets.phosphorus_mg_max ? `, phosphorus ≤${targets.phosphorus_mg_max} mg` : ""}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -57,7 +57,7 @@ ${SAFETY}`;
 }
 
 export const ANALYSIS_USER_PROMPT =
-  "Analyse this meal photo and return the structured nutrition estimate.";
+  "Analyze this meal photo and return the structured nutrition estimate.";
 
 export function plannerSystemPrompt(profile: Profile, targets: DailyTargets): string {
   return `You are NutriVision's meal planner. Create practical, affordable, culturally appropriate meal plans that fit the user's targets and medical context.
@@ -108,7 +108,7 @@ ${profileSummary(profile, targets)}
 
 Today's log:
 ${mealLines}
-Today's totals: ${total.calories} kcal, protein ${total.protein_g} g, carbs ${total.carbs_g} g, fat ${total.fat_g} g, fibre ${total.fiber_g} g, sugar ${total.sugar_g} g, sodium ${total.sodium_mg} mg, potassium ${total.potassium_mg} mg.
+Today's totals: ${total.calories} kcal, protein ${total.protein_g} g, carbs ${total.carbs_g} g, fat ${total.fat_g} g, fiber ${total.fiber_g} g, sugar ${total.sugar_g} g, sodium ${total.sodium_mg} mg, potassium ${total.potassium_mg} mg.
 
 ${SAFETY}`;
 }

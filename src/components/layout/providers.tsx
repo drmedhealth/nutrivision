@@ -26,7 +26,7 @@ function StoreHydration() {
   return null;
 }
 
-/** Keep the browser UI colour (PWA title bar, mobile address bar) in sync with the chosen theme. */
+/** Keep the browser UI color (PWA title bar, mobile address bar) in sync with the chosen theme. */
 function ThemeColorSync() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {

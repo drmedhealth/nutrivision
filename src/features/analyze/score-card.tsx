@@ -35,7 +35,7 @@ export function ScoreCard({ score, showGlycemic }: { score: MealScore; showGlyce
           />
           {showGlycemic ? (
             <p className="text-xs text-fg-muted">
-              Glycaemic load{" "}
+              Glycemic load{" "}
               <span className="font-semibold text-fg tabular-nums">{score.glycemicLoad}</span>
             </p>
           ) : null}

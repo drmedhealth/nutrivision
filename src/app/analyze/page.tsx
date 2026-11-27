@@ -5,7 +5,7 @@ import { AnalyzeView } from "@/features/analyze/analyze-view";
 export const metadata: Metadata = {
   title: "Analyze a meal",
   description:
-    "Snap or upload a meal photo for an itemised nutrition estimate and a condition-aware score.",
+    "Snap or upload a meal photo for an itemized nutrition estimate and a condition-aware score.",
   alternates: { canonical: "/analyze/" },
 };
 

@@ -63,7 +63,7 @@ const LIGHT: ScenePalette = {
   emissive: 0.08,
 };
 
-/** Solid-colour palette for 3D scenes that tracks the active theme. */
+/** Solid-color palette for 3D scenes that tracks the active theme. */
 export function useScenePalette(): ScenePalette {
   const { resolvedTheme } = useTheme();
   return resolvedTheme === "light" ? LIGHT : DARK;

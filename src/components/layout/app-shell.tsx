@@ -28,7 +28,7 @@ function Logo() {
       className="flex items-center gap-2 rounded-xl font-semibold tracking-tight"
       aria-label="NutriVision home"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no optimisation needed */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no optimization needed */}
       <img src="/icons/icon.svg" alt="" width={28} height={28} className="size-7" />
       <span className="hidden text-fg sm:inline">NutriVision</span>
     </Link>

@@ -98,7 +98,7 @@ export function computeTargets(profile: Profile): DailyTargets {
   let carbShareCap = 1;
   if (has("type2_diabetes") || has("pcos")) {
     carbShareCap = 0.4;
-    notes.push("Carbohydrates capped at ~40% of energy, prioritising low-GI, high-fibre sources.");
+    notes.push("Carbohydrates capped at ~40% of energy, prioritising low-GI, high-fiber sources.");
   }
   if (keto) carbShareCap = Math.min(carbShareCap, 0.06);
 

@@ -178,13 +178,13 @@ export const NAME_SWAPS: readonly {
   {
     words: ["white rice", "fried rice"],
     to: "brown rice, quinoa or half cauliflower rice",
-    why: "more fibre and a lower glycaemic load",
+    why: "more fiber and a lower glycemic load",
     tags: ["glycemic"],
   },
   {
     words: ["white bread", "baguette", "bagel", "naan"],
     to: "wholegrain or sourdough rye bread",
-    why: "slower-digesting carbs and more fibre",
+    why: "slower-digesting carbs and more fiber",
     tags: ["glycemic"],
   },
   {

@@ -67,7 +67,7 @@ export const NUTRIENT_META: Record<NutrientKey, { label: string; unit: string }>
   protein_g: { label: "Protein", unit: "g" },
   carbs_g: { label: "Carbs", unit: "g" },
   fat_g: { label: "Fat", unit: "g" },
-  fiber_g: { label: "Fibre", unit: "g" },
+  fiber_g: { label: "Fiber", unit: "g" },
   sugar_g: { label: "Sugar", unit: "g" },
   saturated_fat_g: { label: "Sat. fat", unit: "g" },
   sodium_mg: { label: "Sodium", unit: "mg" },

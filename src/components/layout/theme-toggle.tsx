@@ -23,7 +23,7 @@ export function ThemeToggle({ size = "sm" }: { size?: "sm" | "md" }) {
   const value: ThemeChoice = isClient && (theme === "light" || theme === "dark") ? theme : "system";
   return (
     <Segmented<ThemeChoice>
-      label="Colour theme"
+      label="Color theme"
       size={size}
       value={value}
       onChange={setTheme}

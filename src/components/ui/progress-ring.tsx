@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 
-/** Animated SVG ring. Colour comes from a CSS variable so it adapts to the theme. */
+/** Animated SVG ring. Color comes from a CSS variable so it adapts to the theme. */
 export function ProgressRing({
   value,
   max,
@@ -18,7 +18,7 @@ export function ProgressRing({
   max: number;
   size?: number;
   stroke?: number;
-  /** CSS colour, e.g. "var(--protein)". */
+  /** CSS color, e.g. "var(--protein)". */
   color: string;
   label: string;
   valueLabel: string;

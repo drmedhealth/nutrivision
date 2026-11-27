@@ -42,8 +42,8 @@ export function roundNutrients(n: Nutrients): Nutrients {
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 /**
- * Glycaemic load = Σ GI × available carbs (g) / 100.
- * Available carbs = total carbs − fibre.
+ * Glycemic load = Σ GI × available carbs (g) / 100.
+ * Available carbs = total carbs − fiber.
  */
 export function glycemicLoad(
   items: readonly Pick<FoodItem, "per100g" | "portionG" | "glycemicIndex">[],

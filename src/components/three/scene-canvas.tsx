@@ -34,7 +34,7 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {
  * Shared R3F canvas: theme background, lights, adaptive DPR and FPS monitoring
  * (auto-downgrades quality when the device struggles). The render loop stops
  * while the canvas is scrolled off screen or the tab is hidden. Bloom glow is
- * added on high quality in dark mode (3D-only; the UI stays solid-colour).
+ * added on high quality in dark mode (3D-only; the UI stays solid-color).
  */
 export function SceneCanvas({
   children,

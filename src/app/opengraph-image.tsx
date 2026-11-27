@@ -6,7 +6,7 @@ export const alt = `${SITE.name}: ${SITE.tagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** Generated at build time (static export). Solid colours only. */
+/** Generated at build time (static export). Solid colors only. */
 export default function OpengraphImage() {
   const dot = (bg: string, s: number, top: number, left: number) => (
     <div

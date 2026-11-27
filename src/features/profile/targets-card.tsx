@@ -8,7 +8,7 @@ export function TargetsCard({ targets }: { targets: DailyTargets }) {
     ["Protein", `${targets.protein_g} g`],
     ["Carbs", `${targets.carbs_g} g`],
     ["Fat", `${targets.fat_g} g`],
-    ["Fibre", `≥ ${targets.fiber_g} g`],
+    ["Fiber", `≥ ${targets.fiber_g} g`],
     ["Sugar", `≤ ${targets.sugar_g_max} g`],
     ["Sat. fat", `≤ ${targets.saturated_fat_g_max} g`],
     ["Sodium", `≤ ${targets.sodium_mg_max.toLocaleString()} mg`],

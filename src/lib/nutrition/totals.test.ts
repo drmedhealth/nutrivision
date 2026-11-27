@@ -35,8 +35,8 @@ describe("totals recalculation", () => {
     ).toBe(0);
   });
 
-  it("computes glycaemic load from available carbs", () => {
-    // GI 70 × (40 g carbs − 4 g fibre) / 100 = 25.2
+  it("computes glycemic load from available carbs", () => {
+    // GI 70 × (40 g carbs − 4 g fiber) / 100 = 25.2
     const bread = makeItem("bread", 100, { carbs_g: 40, fiber_g: 4 }, { glycemicIndex: 70 });
     const chicken = makeItem("chicken", 100, { protein_g: 30 });
     expect(glycemicLoad([bread, chicken])).toBeCloseTo(25.2);

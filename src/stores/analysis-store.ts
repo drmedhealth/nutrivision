@@ -22,7 +22,7 @@ interface AnalysisState {
   status: AnalysisStatus;
   error: string | null;
   draft: AnalysisDraft | null;
-  /** Preview shown while analysing (before a draft exists). */
+  /** Preview shown while analyzing (before a draft exists). */
   pendingImage: string | null;
   /** Increments on every successful analysis so the 3D burst replays. */
   burstKey: number;

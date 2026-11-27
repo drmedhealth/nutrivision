@@ -390,7 +390,7 @@ export const DEMO_CHAT_REPLIES: readonly { match: RegExp; reply: string }[] = [
   {
     match: /snack|hungry|evening|dinner/i,
     reply:
-      "Based on today's log you still have room for a balanced dinner. Aim for about **25–35 g protein** with plenty of vegetables. A few ideas:\n\n- Greek yogurt with berries and a few walnuts (~220 kcal, 18 g protein)\n- Lentil & vegetable soup with a slice of rye (~350 kcal, 18 g protein, 12 g fibre)\n- Grilled chicken, roasted veg and ½ cup brown rice (~480 kcal)\n\n*Demo mode: add an API key in Settings for answers grounded in your real log.*",
+      "Based on today's log you still have room for a balanced dinner. Aim for about **25–35 g protein** with plenty of vegetables. A few ideas:\n\n- Greek yogurt with berries and a few walnuts (~220 kcal, 18 g protein)\n- Lentil & vegetable soup with a slice of rye (~350 kcal, 18 g protein, 12 g fiber)\n- Grilled chicken, roasted veg and ½ cup brown rice (~480 kcal)\n\n*Demo mode: add an API key in Settings for answers grounded in your real log.*",
   },
   {
     match: /sodium|salt|blood pressure/i,

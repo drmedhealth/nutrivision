@@ -52,7 +52,7 @@ export function SafetyAlerts({
         ) : null}
         {hasAllergies ? (
           <p>
-            {allergyHits.length ? "" : "No listed allergen was recognised by name. "}A photo
+            {allergyHits.length ? "" : "No listed allergen was recognized by name. "}A photo
             can&apos;t show hidden ingredients (sauces, oils, cross-contact). Always confirm
             ingredients for:{" "}
             <strong>{profile.allergies.map((a) => ALLERGEN_LABELS[a]).join(", ")}</strong>.

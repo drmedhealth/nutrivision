@@ -61,13 +61,13 @@ const generalRules: Rule = ({ total, targets, add, swapTags }) => {
   if (total.fiber_g >= 8) {
     add(8, {
       tone: "positive",
-      text: `Good fibre (${Math.round(total.fiber_g)} g).`,
+      text: `Good fiber (${Math.round(total.fiber_g)} g).`,
       source: "general",
     });
   } else if (total.fiber_g < 3 && kcal > 300) {
     add(-4, {
       tone: "negative",
-      text: "Very little fibre. Add vegetables, legumes or whole grains.",
+      text: "Very little fiber. Add vegetables, legumes or whole grains.",
       source: "general",
     });
   }
@@ -141,33 +141,33 @@ const glycemicRule =
     if (gl < 20 && unknownCarbs >= 15) {
       add(-4, {
         tone: "info",
-        text: `About ${Math.round(unknownCarbs)} g of carbs have no glycaemic-index estimate, so the glycaemic load may be higher than shown. Check portions of starchy or sweet items.`,
+        text: `About ${Math.round(unknownCarbs)} g of carbs have no glycemic-index estimate, so the glycemic load may be higher than shown. Check portions of starchy or sweet items.`,
         source: condition,
       });
       swapTags.add("glycemic");
     } else if (gl >= 20) {
       add(-15, {
         tone: "negative",
-        text: `High glycaemic load (GL ≈ ${gl}). It is likely to cause a sharp glucose rise. Pair carbs with protein, fat and fibre, or reduce the portion.`,
+        text: `High glycemic load (GL ≈ ${gl}). It is likely to cause a sharp glucose rise. Pair carbs with protein, fat and fiber, or reduce the portion.`,
         source: condition,
       });
       swapTags.add("glycemic");
     } else if (gl >= 11) {
       add(-6, {
         tone: "info",
-        text: `Moderate glycaemic load (GL ≈ ${gl}) for ${label}.`,
+        text: `Moderate glycemic load (GL ≈ ${gl}) for ${label}.`,
         source: condition,
       });
       swapTags.add("glycemic");
     } else {
       add(6, {
         tone: "positive",
-        text: `Low glycaemic load (GL ≈ ${gl}), which is friendly for ${label}.`,
+        text: `Low glycemic load (GL ≈ ${gl}), which is friendly for ${label}.`,
         source: condition,
       });
     }
     if (total.fiber_g >= 8) {
-      add(3, { tone: "positive", text: "Fibre slows glucose absorption.", source: condition });
+      add(3, { tone: "positive", text: "Fiber slows glucose absorption.", source: condition });
     }
     if (condition === "pcos" && total.protein_g >= 25) {
       add(3, {
@@ -268,7 +268,7 @@ const cholesterolRule: Rule = ({ profile, targets, total, add, swapTags }) => {
   if (total.fiber_g >= 6) {
     add(4, {
       tone: "positive",
-      text: "Fibre helps lower LDL cholesterol.",
+      text: "Fiber helps lower LDL cholesterol.",
       source: "high_cholesterol",
     });
   }

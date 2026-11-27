@@ -117,7 +117,7 @@ describe("compressImage", () => {
     }
   });
 
-  it("recognises HEIC files with no MIME type", () => {
+  it("recognizes HEIC files with no MIME type", () => {
     expect(looksLikeUnsupportedImage({ name: "IMG_0001.HEIC", type: "" })).toBe(true);
     expect(looksLikeUnsupportedImage({ name: "a.jpg", type: "image/jpeg" })).toBe(false);
   });

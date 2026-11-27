@@ -30,7 +30,7 @@ const FEATURES = [
   {
     icon: Camera,
     title: "Snap → nutrition",
-    body: "A vision model itemises your plate, estimates grams and returns calories, macros, fibre, sodium and micronutrients with a confidence score.",
+    body: "A vision model itemizes your plate, estimates grams and returns calories, macros, fiber, sodium and micronutrients with a confidence score.",
     href: "/analyze/",
   },
   {
@@ -98,7 +98,7 @@ export function HomeView() {
             <span className="text-accent-2">your</span> health.
           </h1>
           <p className="mt-5 max-w-xl text-base text-fg-muted sm:text-lg">
-            NutriVision turns food photos into itemised nutrition and gives coaching that adapts to
+            NutriVision turns food photos into itemized nutrition and gives coaching that adapts to
             diabetes, PCOS, hypertension, kidney disease, cholesterol and pregnancy.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

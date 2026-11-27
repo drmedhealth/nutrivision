@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { Markdown } from "@/components/ui/markdown";
-import { Badge } from "@/components/ui/misc";
+import { Badge, Skeleton } from "@/components/ui/misc";
 import { DEMO_CHAT_FALLBACK, DEMO_CHAT_REPLIES } from "@/features/demo/sample-meals";
 import { fakeStream } from "@/features/demo/fake-stream";
 import { useLog } from "@/features/dashboard/use-log";
@@ -18,9 +18,13 @@ import { chatSystemPrompt } from "@/lib/ai/prompts";
 import type { ChatTurn } from "@/lib/schemas";
 import { cn } from "@/lib/utils/cn";
 import { createId } from "@/lib/utils/id";
+import { HydrationGate } from "@/components/layout/hydration-gate";
+import { getChatHistory, saveChatHistory } from "@/lib/db/records";
+import { toast } from "sonner";
+import { confirmAction } from "@/stores/confirm-store";
 import { useProfileStore } from "@/stores/profile-store";
-import { toProviderHistory } from "./history";
 import { useUIStore } from "@/stores/ui-store";
+import { toProviderHistory } from "./history";
 
 const SUGGESTIONS = [
   "What should I eat for dinner to hit my protein target?",
@@ -75,13 +79,55 @@ function Bubble({
 }
 
 export function ChatView() {
+  return (
+    <HydrationGate fallback={<Skeleton className="h-[60vh]" />}>
+      <ChatInner />
+    </HydrationGate>
+  );
+}
+
+function ChatInner() {
   const profile = useProfileStore((s) => s.profile);
   const targets = useTargets();
   const { today } = useLog();
   const mode = useAIMode();
   const openSettings = useUIStore((s) => s.openSettings);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [input, setInput] = useState("");
+
+  // Restore the conversation saved on this device, then keep it saved.
+  useEffect(() => {
+    let alive = true;
+    getChatHistory()
+      .then((saved) => {
+        if (alive) setTurns((current) => (current.length ? current : saved));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (alive) setHistoryLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (historyLoaded) void saveChatHistory(turns).catch(() => undefined);
+  }, [turns, historyLoaded]);
+
+  const clearChat = async () => {
+    const ok = await confirmAction({
+      title: "Clear this conversation?",
+      description: "The chat history saved on this device will be deleted.",
+      confirmLabel: "Clear chat",
+    });
+    if (!ok) return;
+    const previous = turns;
+    setTurns([]);
+    toast("Conversation cleared", {
+      action: { label: "Undo", onClick: () => setTurns(previous) },
+    });
+  };
   const listRef = useRef<HTMLOListElement>(null);
 
   const onDone = useCallback((content: string) => {
@@ -131,7 +177,7 @@ export function ChatView() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setTurns([])}
+            onClick={() => void clearChat()}
             disabled={!turns.length || streaming}
           >
             <Eraser className="size-4" aria-hidden="true" /> Clear

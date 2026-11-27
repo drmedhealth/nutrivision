@@ -407,53 +407,81 @@ export const DEMO_CHAT_REPLIES: readonly { match: RegExp; reply: string }[] = [
 export const DEMO_CHAT_FALLBACK =
   "I'm running in **demo mode**, so I can only give canned answers. Try asking about snacks, protein or sodium. Add your own API key in **Settings** for answers grounded in your log and profile.\n\n*NutriVision gives estimates only. It is not medical advice.*";
 
-export const DEMO_PLAN = `## Day 1
-### Breakfast: Overnight oats with berries (~380 kcal, 18 g protein)
+const DEMO_DAYS = [
+  `### Breakfast: Overnight oats with berries (~380 kcal, 18 g protein)
 - 50 g rolled oats, 150 g Greek yogurt, 80 g mixed berries, 1 tbsp chia seeds
 ### Lunch: Chickpea & quinoa salad (~520 kcal, 22 g protein)
 - 120 g cooked quinoa, 100 g chickpeas, cucumber, tomato, lemon-olive oil dressing
 ### Dinner: Baked salmon, roasted veg & brown rice (~610 kcal, 38 g protein)
 - 130 g salmon fillet, 200 g broccoli & peppers, 120 g cooked brown rice
-**Day total:** ~1,510 kcal · P 78 · C 170 · F 52
-
-## Day 2
-### Breakfast: Spinach & feta omelette with rye toast (~410 kcal, 26 g protein)
+**Day total:** ~1,510 kcal · P 78 · C 170 · F 52`,
+  `### Breakfast: Spinach & feta omelet with rye toast (~410 kcal, 26 g protein)
 - 2 eggs, 40 g spinach, 25 g feta, 1 slice rye bread
 ### Lunch: Lentil soup with a wholegrain roll (~480 kcal, 24 g protein)
 - 300 ml homemade lentil & vegetable soup, 1 small roll
 ### Dinner: Chicken stir-fry with soba (~590 kcal, 40 g protein)
 - 120 g chicken breast, 200 g mixed veg, 70 g dry soba, low-sodium soy sauce
-**Day total:** ~1,480 kcal · P 90 · C 165 · F 45
+**Day total:** ~1,480 kcal · P 90 · C 165 · F 45`,
+  `### Breakfast: Greek yogurt parfait with walnuts (~390 kcal, 24 g protein)
+- 200 g Greek yogurt, 30 g rolled oats, 1 pear, 15 g walnuts, cinnamon
+### Lunch: Turkey & hummus wholegrain wrap (~500 kcal, 32 g protein)
+- 1 wholegrain wrap, 80 g sliced turkey breast, 40 g hummus, spinach, grated carrot
+### Dinner: Bean chili with brown rice (~580 kcal, 26 g protein)
+- 150 g kidney beans, 100 g chopped tomatoes, peppers, 120 g cooked brown rice
+**Day total:** ~1,470 kcal · P 82 · C 180 · F 40`,
+  `### Breakfast: Peanut butter banana toast (~420 kcal, 16 g protein)
+- 2 slices wholegrain toast, 1 tbsp peanut butter, 1 small banana
+### Lunch: Tuna, white bean & tomato salad (~470 kcal, 34 g protein)
+- 1 can tuna in water, 120 g cannellini beans, tomatoes, red onion, olive oil
+### Dinner: Tofu & vegetable curry with basmati rice (~600 kcal, 28 g protein)
+- 150 g firm tofu, 200 g mixed veg, light coconut milk, 120 g cooked basmati rice
+**Day total:** ~1,490 kcal · P 78 · C 175 · F 50`,
+] as const;
 
-## Shopping list
+const DEMO_SHOPPING = `## Shopping list
 ### Produce
 - Mixed berries: 160 g
 - Cucumber: 1
-- Tomatoes: 2
-- Broccoli & peppers: 400 g
+- Tomatoes: 4
+- Broccoli & peppers: 600 g
 - Spinach: 1 bag
 - Lemon: 1
+- Bananas & pears: 2 each
 ### Protein
 - Salmon fillet: 130 g
 - Chicken breast: 120 g
 - Eggs: 6
-- Chickpeas (canned): 1 can
+- Chickpeas, kidney & cannellini beans (canned): 1 can each
 - Red lentils: 200 g
+- Firm tofu: 1 block
 ### Dairy
-- Greek yogurt: 500 g
+- Greek yogurt: 1 kg
 - Feta: 100 g
 ### Grains
 - Rolled oats: 500 g
 - Quinoa: 250 g
-- Brown rice: 500 g
-- Rye bread: 1 loaf
+- Brown & basmati rice: 500 g each
+- Rye & wholegrain bread: 1 loaf each
 - Soba noodles: 1 pack
 ### Pantry
 - Chia seeds
 - Extra-virgin olive oil
 - Low-sodium soy sauce
+- Peanut butter, hummus`;
 
-## Notes
+const DEMO_NOTES = `## Notes
 - This is a **demo plan**. Add an API key in Settings to generate plans tailored to your profile.
-- Batch-cook quinoa and brown rice on day 1 to save time.
+- Batch-cook grains on day 1 to save time.
 - Estimates only. Consult a registered dietitian for medical nutrition therapy.`;
+
+/** Canned demo plan with exactly `days` days (the sample days repeat after day 4). */
+export function buildDemoPlan(days: number): string {
+  const n = Math.min(7, Math.max(1, Math.round(days)));
+  const dayBlocks = Array.from(
+    { length: n },
+    (_, i) => `## Day ${i + 1}\n${DEMO_DAYS[i % DEMO_DAYS.length] ?? ""}`,
+  );
+  return [...dayBlocks, DEMO_SHOPPING, DEMO_NOTES].join("\n\n");
+}
+
+export const DEMO_PLAN = buildDemoPlan(2);

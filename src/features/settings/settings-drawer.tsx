@@ -13,12 +13,13 @@ import { AIError } from "@/lib/ai/errors";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { PROVIDER_IDS, type ProviderId } from "@/lib/ai/types";
 import { clearAllSecrets, saveSecret } from "@/lib/crypto/keystore";
-import { clearMeals } from "@/lib/db/meals";
 import { cn } from "@/lib/utils/cn";
-import { useLogStore } from "@/stores/log-store";
+import type { UnitSystem } from "@/lib/units";
+import { confirmAction } from "@/stores/confirm-store";
 import { useSettingsStore, type QualitySetting } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
 import { getActiveProvider } from "./active-provider";
+import { DataSection } from "./data-section";
 
 function ProviderPicker() {
   const active = useSettingsStore((s) => s.activeProvider);
@@ -249,20 +250,19 @@ export function SettingsDrawer() {
   const downgraded = useUIStore((s) => s.autoDowngraded);
   const setAutoDowngraded = useUIStore((s) => s.setAutoDowngraded);
   const refreshKeyStatus = useUIStore((s) => s.refreshKeyStatus);
-  const loadLog = useLogStore((s) => s.load);
+  const units = useSettingsStore((s) => s.units);
+  const setUnits = useSettingsStore((s) => s.setUnits);
 
   const clearKeys = async () => {
-    if (!window.confirm("Remove all saved API keys from this browser?")) return;
+    const ok = await confirmAction({
+      title: "Remove all saved API keys?",
+      description: "Keys are deleted from this browser and the device encryption key is rotated.",
+      confirmLabel: "Remove keys",
+    });
+    if (!ok) return;
     await clearAllSecrets();
     refreshKeyStatus();
     toast.success("All API keys cleared and device key rotated");
-  };
-
-  const clearData = async () => {
-    if (!window.confirm("Delete every logged meal on this device? This cannot be undone.")) return;
-    await clearMeals();
-    await loadLog();
-    toast.success("Meal log cleared");
   };
 
   return (
@@ -333,6 +333,25 @@ export function SettingsDrawer() {
           </div>
         </section>
 
+        <section aria-labelledby="units-heading" className="space-y-3">
+          <h3
+            id="units-heading"
+            className="text-xs font-semibold tracking-wider text-fg-subtle uppercase"
+          >
+            Units
+          </h3>
+          <Segmented<UnitSystem>
+            label="Units"
+            className="w-full"
+            value={units}
+            onChange={setUnits}
+            options={[
+              { value: "metric", label: "Metric (g, kg, cm, ml)" },
+              { value: "imperial", label: "US (oz, lb, ft/in, fl oz)" },
+            ]}
+          />
+        </section>
+
         <section aria-labelledby="data-heading" className="space-y-3">
           <h3
             id="data-heading"
@@ -340,12 +359,7 @@ export function SettingsDrawer() {
           >
             Your data
           </h3>
-          <p className="text-sm text-fg-muted">
-            Meals are stored in this browser&apos;s IndexedDB. Nothing is uploaded.
-          </p>
-          <Button variant="outline" size="sm" onClick={clearData}>
-            <Trash2 className="size-4" aria-hidden="true" /> Delete meal log
-          </Button>
+          <DataSection />
         </section>
       </div>
     </Sheet>

@@ -2,10 +2,12 @@ import { z } from "zod";
 import {
   ChatTurnSchema,
   FavoriteSchema,
+  MealSchema,
   SavedPlanSchema,
   WaterDaySchema,
   WeightEntrySchema,
   type Favorite,
+  type Meal,
   type SavedPlan,
   type WaterDay,
   type WeightEntry,
@@ -94,6 +96,40 @@ export async function clearAllRecords(): Promise<void> {
     tx.objectStore("water").clear(),
     tx.objectStore("weights").clear(),
     tx.objectStore("kv").clear(),
+    tx.done,
+  ]);
+}
+
+export interface RecordSet {
+  meals: Meal[];
+  favorites: Favorite[];
+  water: WaterDay[];
+  weights: WeightEntry[];
+}
+
+export async function readAllRecords(): Promise<RecordSet> {
+  const d = await db();
+  return {
+    meals: validRows(await d.getAll("meals"), MealSchema),
+    favorites: validRows(await d.getAll("favorites"), FavoriteSchema),
+    water: validRows(await d.getAll("water"), WaterDaySchema),
+    weights: validRows(await d.getAll("weights"), WeightEntrySchema),
+  };
+}
+
+/** Replace the four record stores with `set` in one transaction. */
+export async function writeAllRecords(set: RecordSet): Promise<void> {
+  const tx = (await db()).transaction(["meals", "favorites", "water", "weights"], "readwrite");
+  const meals = tx.objectStore("meals");
+  const favorites = tx.objectStore("favorites");
+  const water = tx.objectStore("water");
+  const weights = tx.objectStore("weights");
+  await Promise.all([meals.clear(), favorites.clear(), water.clear(), weights.clear()]);
+  await Promise.all([
+    ...set.meals.map((m) => meals.put(MealSchema.parse(m))),
+    ...set.favorites.map((f) => favorites.put(FavoriteSchema.parse(f))),
+    ...set.water.map((w) => water.put(WaterDaySchema.parse(w))),
+    ...set.weights.map((w) => weights.put(WeightEntrySchema.parse(w))),
     tx.done,
   ]);
 }

@@ -90,6 +90,18 @@ export function friendlyMessage(code: AIErrorCode, provider: ProviderId, detail?
   }
 }
 
+/**
+ * Mask anything that looks like an API key in provider-supplied error text,
+ * so a key echoed back by a provider never reaches toasts, logs or the DOM.
+ */
+export function redactSecrets(text: string): string {
+  return text
+    .replace(/\b(sk-(?:ant-|or-|proj-)?)[A-Za-z0-9_-]{8,}/g, "$1[redacted]")
+    .replace(/\bAIza[A-Za-z0-9_-]{20,}/g, "AIza[redacted]")
+    .replace(/(bearer\s+)[A-Za-z0-9._-]{12,}/gi, "$1[redacted]")
+    .replace(/([?&]key=)[^&\s"']+/gi, "$1[redacted]");
+}
+
 /** Map an HTTP failure into a typed AIError. */
 export async function errorFromResponse(provider: ProviderId, res: Response): Promise<AIError> {
   let detail = "";
@@ -104,6 +116,7 @@ export async function errorFromResponse(provider: ProviderId, res: Response): Pr
   } catch {
     // ignore unreadable body
   }
+  detail = redactSecrets(detail);
   const status = res.status;
   const retryAfterMs = parseRetryAfter(res.headers.get("retry-after"));
   let code: AIErrorCode = "bad_request";

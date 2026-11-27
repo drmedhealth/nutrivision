@@ -16,7 +16,7 @@
     "test:e2e": "playwright test",
     "icons": "node scripts/generate-icons.mjs",
     "prepare": "husky",
-    "postbuild": "node scripts/flatten-segment-prefetch.mjs"
+    "postbuild": "node scripts/flatten-segment-prefetch.mjs && node scripts/stamp-sw-version.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

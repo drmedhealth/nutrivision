@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import { AIError, errorFromFetchFailure, friendlyMessage } from "../errors";
+import { AIError, errorFromFetchFailure, friendlyMessage, redactSecrets } from "../errors";
 import { parseModelJson, validate } from "../json";
 import type {
   AIProvider,
@@ -75,11 +75,16 @@ export function mapAnthropicError(err: unknown): AIError {
                 (status !== undefined && status >= 500)
               ? "server"
               : "bad_request";
-    return new AIError(code, PROVIDER, friendlyMessage(code, PROVIDER, err.message), {
-      status,
-      retryAfterMs,
-      cause: err,
-    });
+    return new AIError(
+      code,
+      PROVIDER,
+      friendlyMessage(code, PROVIDER, redactSecrets(err.message)),
+      {
+        status,
+        retryAfterMs,
+        cause: err,
+      },
+    );
   }
   return errorFromFetchFailure(PROVIDER, err);
 }

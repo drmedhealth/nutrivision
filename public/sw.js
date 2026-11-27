@@ -1,8 +1,18 @@
 /* NutriVision service worker: offline app shell for the static export.
- * Only same-origin GET requests are cached. Calls to AI providers (cross-origin)
- * are never intercepted or cached. */
-const VERSION = "nv-v1";
+ *
+ * Privacy rules (do not relax):
+ *  - Only same-origin GET requests are ever handled or cached. Calls to AI
+ *    providers are cross-origin and pass straight through, untouched.
+ *  - Requests that carry credentials (Authorization / API-key headers, key=
+ *    query params) or target an /api/ path are never cached, even if a user
+ *    points a provider at a same-origin proxy.
+ *
+ * VERSION is stamped with the build ID by scripts/stamp-sw-version.mjs at
+ * postbuild, so every deploy installs a fresh SW and prunes old caches.
+ */
+const VERSION = "nv-dev";
 const SHELL = ["/", "/analyze/", "/dashboard/", "/planner/", "/chat/", "/profile/", "/manifest.webmanifest", "/icons/icon-192.png"];
+const SECRET_HEADERS = ["authorization", "x-api-key", "x-goog-api-key", "api-key"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -22,20 +32,39 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function isCacheable(request, url) {
+  if (request.method !== "GET" || url.origin !== self.location.origin) return false;
+  if (url.pathname.startsWith("/api/") || url.searchParams.has("key")) return false;
+  if (SECRET_HEADERS.some((h) => request.headers.has(h))) return false;
+  if (request.headers.has("range")) return false;
+  return true;
+}
+
+/** Static export: query strings (e.g. Next's `_rsc`) never change content. Key on the path only. */
+function cacheKey(url) {
+  return url.origin + url.pathname;
+}
+
+function store(key, res) {
+  if (!res || !res.ok || res.type !== "basic") return;
+  const copy = res.clone();
+  caches.open(VERSION).then((c) => c.put(key, copy));
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (!isCacheable(request, url)) return;
+  const key = cacheKey(url);
 
   // Hashed build assets are immutable: cache-first.
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
-      caches.match(request).then(
+      caches.match(key).then(
         (hit) =>
           hit ||
           fetch(request).then((res) => {
-            const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put(request, copy));
+            store(key, res);
             return res;
           }),
       ),
@@ -47,12 +76,16 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(request, copy));
-        }
+        store(key, res);
         return res;
       })
-      .catch(() => caches.match(request).then((hit) => hit || caches.match("/"))),
+      .catch(() =>
+        caches.match(key).then((hit) => {
+          if (hit) return hit;
+          // Only page navigations fall back to the app shell; never serve HTML for a script/data request.
+          if (request.mode === "navigate") return caches.match("/");
+          return Response.error();
+        }),
+      ),
   );
 });

@@ -10,7 +10,7 @@
  * the full payload). Copying each nested file to its flattened name makes
  * prefetching work on any static host without server rewrites.
  */
-import { copyFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const OUT = "out";
@@ -30,7 +30,8 @@ function visit(dir) {
     if (name.startsWith("__next.")) {
       for (const file of walkFiles(p)) {
         const flat = join(dir, `${name}.${relative(p, file).split(sep).join(".")}`);
-        if (!existsSync(flat)) {
+        // Overwrite stale aliases (e.g. a reused out/ dir); skip identical ones so reruns are no-ops.
+        if (!existsSync(flat) || !readFileSync(flat).equals(readFileSync(file))) {
           copyFileSync(file, flat);
           copied++;
         }

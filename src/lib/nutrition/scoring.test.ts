@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PROFILE, type Profile } from "@/lib/schemas";
+import { scoreMeal, gradeFor } from "./scoring";
+import { computeTargets } from "./targets";
+import { makeItem } from "./test-fixtures";
+
+const p = (patch: Partial<Profile> = {}): Profile => ({ ...DEFAULT_PROFILE, ...patch });
+const score = (items: Parameters<typeof scoreMeal>[0], profile: Profile) =>
+  scoreMeal(items, profile, computeTargets(profile));
+
+const salmonBowl = [
+  makeItem("Grilled salmon", 140, {
+    calories: 290,
+    protein_g: 31,
+    fat_g: 18,
+    saturated_fat_g: 3,
+    sodium_mg: 85,
+    potassium_mg: 530,
+    phosphorus_mg: 350,
+  }),
+  makeItem(
+    "Quinoa",
+    150,
+    { calories: 180, protein_g: 7, carbs_g: 32, fiber_g: 4, potassium_mg: 260, phosphorus_mg: 230 },
+    { glycemicIndex: 53 },
+  ),
+  makeItem(
+    "Spinach",
+    80,
+    { calories: 20, fiber_g: 4, carbs_g: 3, folate_mcg: 150, iron_mg: 2 },
+    { glycemicIndex: 15 },
+  ),
+];
+
+const burgerMeal = [
+  makeItem(
+    "Cheeseburger",
+    220,
+    {
+      calories: 560,
+      protein_g: 30,
+      carbs_g: 42,
+      fat_g: 30,
+      fiber_g: 2,
+      sugar_g: 9,
+      saturated_fat_g: 13,
+      sodium_mg: 1080,
+      potassium_mg: 450,
+      phosphorus_mg: 380,
+    },
+    { glycemicIndex: 66 },
+  ),
+  makeItem(
+    "French fries",
+    115,
+    {
+      calories: 360,
+      protein_g: 4,
+      carbs_g: 47,
+      fat_g: 17,
+      fiber_g: 4,
+      saturated_fat_g: 2.5,
+      sodium_mg: 260,
+      potassium_mg: 690,
+    },
+    { glycemicIndex: 75 },
+  ),
+  makeItem(
+    "Cola",
+    400,
+    { calories: 168, carbs_g: 42, sugar_g: 42, phosphorus_mg: 44 },
+    { glycemicIndex: 63 },
+  ),
+];
+
+describe("scoreMeal", () => {
+  it("scores a balanced meal above a fast-food meal", () => {
+    const profile = p();
+    expect(score(salmonBowl, profile).score).toBeGreaterThan(score(burgerMeal, profile).score);
+  });
+
+  it("returns 0 with guidance for an empty meal", () => {
+    const s = score([], p());
+    expect(s.score).toBe(0);
+    expect(s.reasons[0]?.text).toMatch(/add at least one/i);
+  });
+
+  it("flags high glycaemic load for type 2 diabetes and suggests swaps", () => {
+    const s = score(burgerMeal, p({ conditions: ["type2_diabetes"] }));
+    expect(s.glycemicLoad).toBeGreaterThan(20);
+    expect(s.reasons.some((r) => r.source === "type2_diabetes" && r.tone === "negative")).toBe(
+      true,
+    );
+    expect(s.swaps.some((sw) => sw.from === "Cola")).toBe(true);
+  });
+
+  it("rewards low glycaemic load for PCOS", () => {
+    const s = score(salmonBowl, p({ conditions: ["pcos"] }));
+    expect(s.reasons.some((r) => r.source === "pcos" && r.tone === "positive")).toBe(true);
+  });
+
+  it("penalises sodium for hypertension", () => {
+    const base = score(burgerMeal, p()).score;
+    const htn = score(burgerMeal, p({ conditions: ["hypertension"] }));
+    expect(htn.score).toBeLessThan(base);
+    expect(htn.reasons.some((r) => r.source === "hypertension" && /sodium/i.test(r.text))).toBe(
+      true,
+    );
+  });
+
+  it("checks potassium and phosphorus for CKD and recommends a renal dietitian", () => {
+    const s = score(burgerMeal, p({ conditions: ["ckd"] }));
+    const texts = s.reasons
+      .filter((r) => r.source === "ckd")
+      .map((r) => r.text)
+      .join(" ");
+    expect(texts).toMatch(/potassium/i);
+    expect(texts).toMatch(/renal dietitian/i);
+  });
+
+  it("flags saturated fat for high cholesterol", () => {
+    const s = score(burgerMeal, p({ conditions: ["high_cholesterol"] }));
+    expect(
+      s.reasons.some((r) => r.source === "high_cholesterol" && /saturated/i.test(r.text)),
+    ).toBe(true);
+  });
+
+  it("warns about unsafe foods in pregnancy", () => {
+    const sushi = [makeItem("Salmon sushi", 200, { calories: 300, protein_g: 15, carbs_g: 45 })];
+    const s = score(sushi, p({ conditions: ["pregnancy"], pregnancyTrimester: 2 }));
+    expect(s.reasons.some((r) => r.source === "pregnancy" && /listeria/i.test(r.text))).toBe(true);
+  });
+
+  it("flags allergens and diet conflicts", () => {
+    const s = score(burgerMeal, p({ allergies: ["dairy"], dietStyle: "vegetarian" }));
+    expect(s.reasons.some((r) => r.source === "allergy")).toBe(true);
+    expect(s.reasons.some((r) => r.source === "diet")).toBe(true);
+  });
+
+  it("applies keto net-carb rules", () => {
+    const s = score(burgerMeal, p({ dietStyle: "keto" }));
+    expect(s.reasons.some((r) => r.source === "diet" && /net carbs/i.test(r.text))).toBe(true);
+  });
+
+  it("merges and de-duplicates AI swaps, clamping the score to 0..100", () => {
+    const profile = p({
+      conditions: ["type2_diabetes", "hypertension", "ckd", "high_cholesterol"],
+      allergies: ["dairy", "gluten"],
+      dietStyle: "vegan",
+    });
+    const ai = [{ from: "Cola", to: "sparkling water with citrus", why: "dup" }];
+    const s = scoreMeal(burgerMeal, profile, computeTargets(profile), ai);
+    expect(s.score).toBeGreaterThanOrEqual(0);
+    expect(s.score).toBeLessThanOrEqual(100);
+    expect(
+      s.swaps.filter((x) => x.from === "Cola" && x.to === "sparkling water with citrus"),
+    ).toHaveLength(1);
+  });
+
+  it("maps scores to grades", () => {
+    expect(gradeFor(90)).toBe("excellent");
+    expect(gradeFor(70)).toBe("good");
+    expect(gradeFor(50)).toBe("fair");
+    expect(gradeFor(10)).toBe("poor");
+  });
+});

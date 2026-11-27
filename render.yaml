@@ -1,0 +1,70 @@
+# Render Blueprint: deploys NutriVision as a free Static Site.
+# https://render.com/docs/blueprint-spec
+#
+# The app is a fully client-side static export (`out/`). There is no server and
+# no secrets: users bring their own AI keys, which stay in their browser.
+services:
+  - type: web
+    name: nutrivision
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    pullRequestPreviewsEnabled: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      # Skip installing git hooks during CI/deploy installs.
+      - key: HUSKY
+        value: "0"
+      # Used for canonical URLs, sitemap.xml and OpenGraph tags. Update to your domain.
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://nutrivision.onrender.com
+    # Every route is pre-rendered to <route>/index.html (trailingSlash: true), so no
+    # SPA rewrite to /index.html is needed. Unknown paths get out/404.html.
+    # CSP note: connect-src lists the provider APIs and the default local Ollama URL.
+    # A custom Ollama base URL must be added here too (no upgrade-insecure-requests,
+    # so http://localhost keeps working).
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline';
+          style-src 'self' 'unsafe-inline';
+          img-src 'self' data: blob:;
+          font-src 'self';
+          connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai http://localhost:11434 http://127.0.0.1:11434;
+          worker-src 'self' blob:;
+          manifest-src 'self';
+          media-src 'self' blob:;
+          object-src 'none';
+          base-uri 'self';
+          form-action 'self';
+          frame-ancestors 'none'
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=63072000; includeSubDomains
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /_next/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /opengraph-image
+        name: Content-Type
+        value: image/png

@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+/* Class-based dark mode driven by next-themes (attribute="class"). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Solid colours only: flat fills, no blended colour transitions.
+ * Text/background pairings are chosen to meet WCAG AA (4.5:1) in each theme.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f5f7f0;
+  --surface: rgb(255 255 255 / 0.8);
+  --surface-solid: #ffffff;
+  --surface-2: #eef2e6;
+  --border: rgb(20 40 10 / 0.12);
+  --border-strong: rgb(20 40 10 / 0.26);
+  --fg: #0f1a0b;
+  --fg-muted: #46523e;
+  --fg-subtle: #56624e;
+
+  --accent: #3f6212;
+  --accent-fg: #ffffff;
+  --accent-soft: #e4f5c6;
+  --accent-2: #9a3412;
+  --accent-2-soft: #ffe7d4;
+  --ring: #3f6212;
+
+  --protein: #4d7c0f;
+  --carbs: #c2410c;
+  --fat: #a16207;
+  --fiber: #0f766e;
+
+  --success: #15803d;
+  --warning: #92400e;
+  --danger: #b91c1c;
+  --danger-soft: #fde2e2;
+  --warning-soft: #fdf0c8;
+  --success-soft: #dcf5e3;
+
+  --shadow: 0 1px 2px rgb(15 26 11 / 0.06), 0 8px 24px rgb(15 26 11 / 0.08);
+  --radius: 1.25rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0b0f0a;
+  --surface: rgb(22 29 20 / 0.74);
+  --surface-solid: #141b12;
+  --surface-2: #1b2418;
+  --border: rgb(220 255 200 / 0.1);
+  --border-strong: rgb(220 255 200 / 0.22);
+  --fg: #eef5e8;
+  --fg-muted: #a9b7a0;
+  --fg-subtle: #94a38b;
+
+  --accent: #a3e635;
+  --accent-fg: #142004;
+  --accent-soft: rgb(163 230 53 / 0.14);
+  --accent-2: #fb923c;
+  --accent-2-soft: rgb(251 146 60 / 0.16);
+  --ring: #bef264;
+
+  --protein: #a3e635;
+  --carbs: #fb923c;
+  --fat: #facc15;
+  --fiber: #2dd4bf;
+
+  --success: #4ade80;
+  --warning: #facc15;
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.14);
+  --warning-soft: rgb(250 204 21 / 0.14);
+  --success-soft: rgb(74 222 128 / 0.14);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-2: var(--accent-2);
+  --color-accent-2-soft: var(--accent-2-soft);
+  --color-ring: var(--ring);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --color-fiber: var(--fiber);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-success-soft: var(--success-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-card: var(--radius);
+  --shadow-card: var(--shadow);
+}
+
+html {
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Visible, consistent focus ring for keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* cmdk palette */
+[cmdk-item][data-selected="true"] {
+  background: var(--accent-soft);
+}
+[cmdk-group-heading] {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-subtle);
+}

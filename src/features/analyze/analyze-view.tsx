@@ -1,0 +1,277 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { Camera, Check, RotateCcw, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { LazyNutrientBurst } from "@/components/three/lazy-scenes";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Disclaimer } from "@/components/ui/disclaimer";
+import { Field, Input, Select } from "@/components/ui/field";
+import { Badge, Skeleton } from "@/components/ui/misc";
+import { Spinner } from "@/components/ui/spinner";
+import { useTargets } from "@/features/profile/use-targets";
+import { MEAL_TYPE_LABELS } from "@/lib/nutrition/labels";
+import { scoreMeal } from "@/lib/nutrition/scoring";
+import { sumItems } from "@/lib/nutrition/totals";
+import { MEAL_TYPES, type Meal, type MealType } from "@/lib/schemas";
+import { toDayKey } from "@/lib/utils/date";
+import { haptic } from "@/lib/utils/haptics";
+import { createId } from "@/lib/utils/id";
+import { useAnalysisStore, type AnalysisDraft } from "@/stores/analysis-store";
+import { useLogStore } from "@/stores/log-store";
+import { useProfileStore } from "@/stores/profile-store";
+import { CapturePanel } from "./capture-panel";
+import { ItemsEditor } from "./items-editor";
+import { NutrientPanel } from "./nutrient-panel";
+import { ScoreCard } from "./score-card";
+import { useAnalyze } from "./use-analyze";
+
+function Analyzing({ image, onCancel }: { image: string | null; onCancel: () => void }) {
+  return (
+    <Card className="overflow-hidden p-0 sm:p-0" aria-busy="true">
+      <div className="relative aspect-[16/10] w-full overflow-hidden">
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- local data URL preview
+          <img
+            src={image}
+            alt="Your meal photo being analysed"
+            className="size-full object-cover opacity-70"
+          />
+        ) : (
+          <Skeleton className="size-full rounded-none" />
+        )}
+        <motion.div
+          aria-hidden="true"
+          className="absolute inset-x-0 h-1 bg-accent shadow-[0_0_24px_4px_var(--accent)]"
+          initial={{ top: "0%" }}
+          animate={{ top: ["0%", "100%", "0%"] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-4 p-5">
+        <div className="flex items-center gap-3" role="status">
+          <Spinner className="size-5 text-accent" />
+          <div>
+            <p className="font-medium">Identifying foods &amp; estimating portions…</p>
+            <p className="text-sm text-fg-muted">This usually takes 5–20 seconds.</p>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={onCancel}>
+          <X className="size-4" aria-hidden="true" /> Cancel
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function SaveBar({ draft, onSaved }: { draft: AnalysisDraft; onSaved: () => void }) {
+  const setMeta = useAnalysisStore((s) => s.setMeta);
+  const saveMeal = useLogStore((s) => s.saveMeal);
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    const now = new Date();
+    const meal: Meal = {
+      id: createId(),
+      createdAt: now.toISOString(),
+      day: toDayKey(now),
+      mealType: draft.mealType,
+      name: draft.name.trim() || "Meal",
+      items: draft.items,
+      overallConfidence: draft.overallConfidence,
+      aiSwaps: draft.aiSwaps,
+      notes: draft.notes,
+      thumbnail: draft.thumbnail,
+      source: draft.source,
+    };
+    try {
+      await saveMeal(meal);
+      haptic([10, 40, 10]);
+      toast.success("Saved to today's log", {
+        action: { label: "View log", onClick: () => router.push("/dashboard/") },
+      });
+      onSaved();
+    } catch {
+      toast.error("Couldn't save. Browser storage may be full or disabled.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <div className="grid gap-4 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+        <Field label="Meal name">
+          {(p) => (
+            <Input
+              {...p}
+              value={draft.name}
+              maxLength={80}
+              onChange={(e) => setMeta({ name: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label="Meal type">
+          {(p) => (
+            <Select
+              {...p}
+              value={draft.mealType}
+              onChange={(e) => setMeta({ mealType: e.target.value as MealType })}
+            >
+              {MEAL_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {MEAL_TYPE_LABELS[t]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Button size="lg" onClick={save} loading={saving} disabled={draft.items.length === 0}>
+          <Check className="size-5" aria-hidden="true" /> Save to log
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function Result({
+  draft,
+  burstKey,
+  onReset,
+}: {
+  draft: AnalysisDraft;
+  burstKey: number;
+  onReset: () => void;
+}) {
+  const profile = useProfileStore((s) => s.profile);
+  const targets = useTargets();
+  const totals = useMemo(() => sumItems(draft.items), [draft.items]);
+  const score = useMemo(
+    () => scoreMeal(draft.items, profile, targets, draft.aiSwaps),
+    [draft.items, draft.aiSwaps, profile, targets],
+  );
+  const glycemicRelevant =
+    profile.conditions.includes("type2_diabetes") || profile.conditions.includes("pcos");
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="overflow-hidden p-0 sm:p-0">
+          <div className="relative aspect-square w-full sm:aspect-[4/3]">
+            <LazyNutrientBurst
+              className="absolute inset-0"
+              replayKey={burstKey}
+              protein={totals.protein_g}
+              carbs={totals.carbs_g}
+              fat={totals.fat_g}
+              fiber={totals.fiber_g}
+            />
+            {draft.imageDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- local data URL / static SVG
+              <img
+                src={draft.imageDataUrl}
+                alt={`Photo of ${draft.name}`}
+                className="absolute top-3 left-3 size-20 rounded-2xl border-2 border-surface-solid object-cover shadow-lg sm:size-24"
+              />
+            ) : null}
+            <ul
+              className="absolute right-3 bottom-3 flex flex-wrap justify-end gap-1.5"
+              aria-label="Legend"
+            >
+              {(
+                [
+                  ["Protein", "var(--protein)"],
+                  ["Carbs", "var(--carbs)"],
+                  ["Fat", "var(--fat)"],
+                  ["Fibre", "var(--fiber)"],
+                ] as const
+              ).map(([label, color]) => (
+                <li
+                  key={label}
+                  className="glass flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2 rounded-full"
+                    style={{ background: color }}
+                  />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+        <Card>
+          <CardHeader
+            title={draft.name}
+            description={draft.notes || undefined}
+            action={
+              <Badge tone={draft.source === "demo" ? "orange" : "accent"}>
+                {draft.source === "demo"
+                  ? "Demo"
+                  : `${Math.round(draft.overallConfidence * 100)}% confidence`}
+              </Badge>
+            }
+          />
+          <NutrientPanel totals={totals} />
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+        <Card>
+          <CardHeader
+            title="Items & portions"
+            description="Edit names or portions. Totals and score update instantly."
+          />
+          <ItemsEditor items={draft.items} />
+        </Card>
+        <ScoreCard score={score} showGlycemic={glycemicRelevant} />
+      </div>
+
+      <SaveBar draft={draft} onSaved={onReset} />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Disclaimer className="flex-1" />
+        <Button variant="secondary" onClick={onReset}>
+          <RotateCcw className="size-4" aria-hidden="true" /> Analyse another
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function AnalyzeView() {
+  const status = useAnalysisStore((s) => s.status);
+  const draft = useAnalysisStore((s) => s.draft);
+  const error = useAnalysisStore((s) => s.error);
+  const pendingImage = useAnalysisStore((s) => s.pendingImage);
+  const burstKey = useAnalysisStore((s) => s.burstKey);
+  const reset = useAnalysisStore((s) => s.reset);
+  const { analyzeFile, analyzeDemo, cancel } = useAnalyze();
+
+  if (status === "analyzing") return <Analyzing image={pendingImage} onCancel={cancel} />;
+  if (status === "ready" && draft)
+    return <Result draft={draft} burstKey={burstKey} onReset={reset} />;
+
+  return (
+    <div className="space-y-6">
+      {status === "error" && error ? (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-4 rounded-2xl border border-danger/40 bg-danger-soft p-4 text-sm"
+        >
+          <p>{error}</p>
+          <Button variant="outline" size="sm" onClick={reset}>
+            <Camera className="size-4" aria-hidden="true" /> Try again
+          </Button>
+        </div>
+      ) : null}
+      <CapturePanel onFile={analyzeFile} onSample={analyzeDemo} />
+      <Disclaimer />
+    </div>
+  );
+}

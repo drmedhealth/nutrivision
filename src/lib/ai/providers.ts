@@ -1,0 +1,88 @@
+import type { ProviderConfig, ProviderId } from "./types";
+
+export interface ProviderMeta {
+  id: ProviderId;
+  label: string;
+  defaultModel: string;
+  /** Suggestions shown in the model input's datalist. Users can type any model id. */
+  modelSuggestions: readonly string[];
+  requiresKey: boolean;
+  defaultBaseUrl: string;
+  baseUrlEditable: boolean;
+  keyUrl: string;
+  keyPlaceholder: string;
+  vision: string;
+}
+
+export const PROVIDERS: Record<ProviderId, ProviderMeta> = {
+  anthropic: {
+    id: "anthropic",
+    label: "Anthropic",
+    defaultModel: "claude-opus-5-5",
+    modelSuggestions: ["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5"],
+    requiresKey: true,
+    defaultBaseUrl: "https://api.anthropic.com",
+    baseUrlEditable: false,
+    keyUrl: "https://platform.claude.com/settings/keys",
+    keyPlaceholder: "sk-ant-…",
+    vision: "All current Claude models",
+  },
+  openai: {
+    id: "openai",
+    label: "OpenAI",
+    defaultModel: "gpt-5.1",
+    modelSuggestions: ["gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-4o"],
+    requiresKey: true,
+    defaultBaseUrl: "https://api.openai.com/v1",
+    baseUrlEditable: false,
+    keyUrl: "https://platform.openai.com/api-keys",
+    keyPlaceholder: "sk-…",
+    vision: "GPT-4o and newer",
+  },
+  gemini: {
+    id: "gemini",
+    label: "Google Gemini",
+    defaultModel: "gemini-2.5-flash",
+    modelSuggestions: ["gemini-2.5-flash", "gemini-2.5-pro"],
+    requiresKey: true,
+    defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    baseUrlEditable: false,
+    keyUrl: "https://aistudio.google.com/apikey",
+    keyPlaceholder: "AIza…",
+    vision: "All Gemini 2.x models",
+  },
+  openrouter: {
+    id: "openrouter",
+    label: "OpenRouter",
+    defaultModel: "anthropic/claude-opus-5.5",
+    modelSuggestions: ["anthropic/claude-opus-5.5", "openai/gpt-5.1", "google/gemini-2.5-flash"],
+    requiresKey: true,
+    defaultBaseUrl: "https://openrouter.ai/api/v1",
+    baseUrlEditable: false,
+    keyUrl: "https://openrouter.ai/keys",
+    keyPlaceholder: "sk-or-…",
+    vision: "Depends on the routed model",
+  },
+  ollama: {
+    id: "ollama",
+    label: "Ollama (local)",
+    defaultModel: "llama3.2-vision",
+    modelSuggestions: ["llama3.2-vision", "qwen2.5vl", "gemma3", "llava"],
+    requiresKey: false,
+    defaultBaseUrl: "http://localhost:11434",
+    baseUrlEditable: true,
+    keyUrl: "https://ollama.com/download",
+    keyPlaceholder: "",
+    vision: "Vision models only (llama3.2-vision, qwen2.5vl, gemma3…)",
+  },
+};
+
+export function defaultConfig(id: ProviderId): ProviderConfig {
+  const meta = PROVIDERS[id];
+  return { id, model: meta.defaultModel, baseUrl: meta.defaultBaseUrl };
+}
+
+/** Strip trailing slashes so we can safely append paths. */
+export function normalizeBaseUrl(url: string): string {
+  return url.trim().replace(/\/+$/, "");
+}

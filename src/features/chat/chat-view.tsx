@@ -19,6 +19,7 @@ import type { ChatTurn } from "@/lib/schemas";
 import { cn } from "@/lib/utils/cn";
 import { createId } from "@/lib/utils/id";
 import { useProfileStore } from "@/stores/profile-store";
+import { toProviderHistory } from "./history";
 import { useUIStore } from "@/stores/ui-store";
 
 const SUGGESTIONS = [
@@ -111,10 +112,11 @@ export function ChatView() {
         return;
       }
       const provider = await getActiveProvider();
-      yield* provider.streamText(
-        history.slice(-12).map(({ role, content: c }) => ({ role, content: c })),
-        { system: chatSystemPrompt(profile, targets, today.meals), signal, maxTokens: 4000 },
-      );
+      yield* provider.streamText(toProviderHistory(history), {
+        system: chatSystemPrompt(profile, targets, today.meals),
+        signal,
+        maxTokens: 4000,
+      });
     });
   };
 

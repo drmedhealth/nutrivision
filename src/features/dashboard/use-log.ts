@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { sumItems } from "@/lib/nutrition/totals";
 import type { Meal, Nutrients } from "@/lib/schemas";
-import { lastNDays, toDayKey } from "@/lib/utils/date";
+import { dayStart, lastNDays, toDayKey } from "@/lib/utils/date";
 import { WINDOW_DAYS, useLogStore } from "@/stores/log-store";
 
 export interface DaySummary {
@@ -31,8 +31,12 @@ export function useLog() {
     if (useLogStore.getState().status === "idle") void load();
   }, [load]);
 
-  const week = useMemo(() => summarizeDays(meals, lastNDays(WINDOW_DAYS)), [meals]);
+  // todayKey is a dependency so the window rolls over at local midnight.
   const todayKey = toDayKey();
+  const week = useMemo(
+    () => summarizeDays(meals, lastNDays(WINDOW_DAYS, dayStart(todayKey))),
+    [meals, todayKey],
+  );
   const today = week.find((d) => d.day === todayKey) ?? {
     day: todayKey,
     meals: [],

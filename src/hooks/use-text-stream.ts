@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isAbortError } from "@/lib/ai/errors";
+import { AIError, isAbortError } from "@/lib/ai/errors";
 
 export type StreamStatus = "idle" | "streaming" | "done" | "error";
 
@@ -22,7 +22,13 @@ export function useTextStream(onDone?: (text: string) => void) {
     onDoneRef.current = onDone;
   }, [onDone]);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+      controller.current = null;
+    },
+    [],
+  );
 
   const start = useCallback(async (produce: Producer) => {
     controller.current?.abort();
@@ -34,9 +40,11 @@ export function useTextStream(onDone?: (text: string) => void) {
 
     let buffer = "";
     let frame: number | null = null;
+    // A newer start() supersedes this run; it must then leave shared state alone.
+    const current = () => controller.current === ctrl;
     const flush = () => {
       frame = null;
-      setText(buffer);
+      if (current()) setText(buffer);
     };
 
     try {
@@ -46,16 +54,22 @@ export function useTextStream(onDone?: (text: string) => void) {
         frame ??= requestAnimationFrame(flush);
       }
       if (frame !== null) cancelAnimationFrame(frame);
+      if (!current()) return;
       setText(buffer);
       setStatus("done");
-      if (!ctrl.signal.aborted) onDoneRef.current?.(buffer);
+      // Completed, or stopped by the user: keep what was generated.
+      if (buffer) onDoneRef.current?.(buffer);
     } catch (err) {
       if (frame !== null) cancelAnimationFrame(frame);
-      setText(buffer);
+      if (!current()) return;
       if (isAbortError(err) || ctrl.signal.aborted) {
+        setText(buffer);
         setStatus(buffer ? "done" : "idle");
+        if (buffer) onDoneRef.current?.(buffer);
         return;
       }
+      // A refusal mid-stream means the partial output must be discarded, not shown as an answer.
+      setText(err instanceof AIError && err.code === "refusal" ? "" : buffer);
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setStatus("error");
     }
@@ -64,6 +78,7 @@ export function useTextStream(onDone?: (text: string) => void) {
   const stop = useCallback(() => controller.current?.abort(), []);
   const reset = useCallback(() => {
     controller.current?.abort();
+    controller.current = null;
     setText("");
     setStatus("idle");
     setError(null);

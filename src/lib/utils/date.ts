@@ -17,6 +17,12 @@ export function lastNDays(n: number, today: Date = new Date()): string[] {
   return out;
 }
 
+/** Local midnight of a YYYY-MM-DD day key. */
+export function dayStart(dayKey: string): Date {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+}
+
 export function shortWeekday(dayKey: string): string {
   const [y, m, d] = dayKey.split("-").map(Number);
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).toLocaleDateString(undefined, {

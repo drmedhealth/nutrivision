@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createProvider, withResilience } from "./client";
 import { AIError } from "./errors";
-import { defaultConfig } from "./providers";
+import { PROVIDERS, defaultConfig } from "./providers";
 import type { AIProvider } from "./types";
 
 function fakeProvider(overrides: Partial<AIProvider>): AIProvider {
@@ -29,7 +29,7 @@ describe("createProvider", () => {
 
   it("falls back to the default model when blank", () => {
     expect(createProvider({ ...defaultConfig("gemini"), model: "  " }, "k").model).toBe(
-      "gemini-2.5-flash",
+      PROVIDERS.gemini.defaultModel,
     );
   });
 });

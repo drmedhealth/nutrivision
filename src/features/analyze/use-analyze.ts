@@ -18,8 +18,10 @@ function renew(ref: RefObject<AbortController | null>): AbortController {
   return ctrl;
 }
 
-function handleError(err: unknown) {
-  if (isAbortError(err)) {
+function handleError(err: unknown, ctrl: AbortController, current: AbortController | null) {
+  // A run superseded by a newer one must not touch the store: the newer run owns it.
+  if (current !== ctrl) return;
+  if (isAbortError(err) || ctrl.signal.aborted) {
     useAnalysisStore.getState().reset();
     return;
   }
@@ -46,13 +48,16 @@ export function useAnalyze() {
           profile,
           targets,
           signal: ctrl.signal,
-          onPreview: (url) => useAnalysisStore.setState({ pendingImage: url }),
+          onPreview: (url) => {
+            if (!ctrl.signal.aborted) useAnalysisStore.setState({ pendingImage: url });
+          },
         });
+        if (ctrl.signal.aborted) return;
         if (draft.items.length === 0)
           toast.warning("No food detected. You can add items manually.");
         useAnalysisStore.getState().succeed(draft);
       } catch (err) {
-        handleError(err);
+        handleError(err, ctrl, controller.current);
       }
     },
     [profile, targets],
@@ -62,9 +67,10 @@ export function useAnalyze() {
     const ctrl = renew(controller);
     useAnalysisStore.getState().start(sample.image);
     try {
-      useAnalysisStore.getState().succeed(await analyzeSample(sample, ctrl.signal));
+      const draft = await analyzeSample(sample, ctrl.signal);
+      if (!ctrl.signal.aborted) useAnalysisStore.getState().succeed(draft);
     } catch (err) {
-      handleError(err);
+      handleError(err, ctrl, controller.current);
     }
   }, []);
 

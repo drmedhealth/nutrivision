@@ -66,13 +66,14 @@ export function toFoodItems(analysis: MealAnalysisLLM, makeId: () => string): Fo
   return analysis.items
     .filter((i) => i.name.trim().length > 0)
     .map((i) => {
-      const portion = clamp(i.estimated_portion_g, 1, 5000);
+      // Round first so per-100 g × stored portion reproduces the model's totals exactly.
+      const portion = Math.round(clamp(i.estimated_portion_g, 1, 5000));
       const per100g = emptyNutrients();
       for (const k of NUTRIENT_KEYS) per100g[k] = Math.max(0, i.nutrients[k]) * (100 / portion);
       return {
         id: makeId(),
         name: i.name.trim().slice(0, 80),
-        portionG: Math.round(portion),
+        portionG: portion,
         per100g,
         confidence: clamp(i.confidence, 0, 1),
         glycemicIndex: i.glycemic_index === null ? null : clamp(i.glycemic_index, 0, 110),

@@ -59,3 +59,12 @@ describe("withRetry", () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("withRetry Retry-After cap", () => {
+  it("fails fast instead of sleeping behind a very long Retry-After", async () => {
+    const err = new AIError("rate_limit", "openai", "429", { retryAfterMs: 3_600_000 });
+    const fn = vi.fn().mockRejectedValue(err);
+    await expect(withRetry(fn, { retries: 2 })).rejects.toBe(err);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+});

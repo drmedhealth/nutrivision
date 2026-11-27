@@ -90,3 +90,32 @@ describe("totals recalculation", () => {
     expect(items[0]?.glycemicIndex).toBe(110);
   });
 });
+
+describe("toFoodItems portion rounding", () => {
+  it("keeps the model's nutrient totals when the portion is rounded for storage", () => {
+    const zero = sumItems([]);
+    const items = toFoodItems(
+      {
+        meal_name: "Oil",
+        overall_confidence: 0.8,
+        notes: "",
+        swap_suggestions: [],
+        items: [
+          {
+            name: "Olive oil",
+            estimated_portion_g: 1.4,
+            nutrients: { ...zero, calories: 12.4, fat_g: 1.4 },
+            confidence: 0.6,
+            glycemic_index: null,
+            food_group: "fat",
+          },
+        ],
+      },
+      () => "id",
+    );
+    const item = items[0];
+    expect(item?.portionG).toBe(1);
+    expect(item && itemNutrients(item).calories).toBeCloseTo(12.4);
+    expect(item && itemNutrients(item).fat_g).toBeCloseTo(1.4);
+  });
+});

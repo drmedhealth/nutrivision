@@ -185,7 +185,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <Disclaimer compact />
           <p className="shrink-0 text-xs text-fg-subtle">
-            Open source · MIT ·{" "}
+            Developed by <span className="font-semibold text-fg">Dr. Nilesh Panchal</span> · Open
+            source · MIT ·{" "}
             <a
               className="underline underline-offset-2 hover:text-fg"
               href="https://github.com/"

@@ -167,7 +167,7 @@ function ChatInner() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[60vh] flex-col p-0 sm:p-0">
         <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
           <div className="flex items-center gap-2">

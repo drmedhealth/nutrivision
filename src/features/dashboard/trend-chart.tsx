@@ -144,29 +144,32 @@ export function TrendChart({
           strokeDasharray="5 4"
         />
       </svg>
-      <table className="sr-only">
-        <caption>Daily calories and macros, {week.length} days</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">kcal</th>
-            <th scope="col">Protein g</th>
-            <th scope="col">Carbs g</th>
-            <th scope="col">Fat g</th>
-          </tr>
-        </thead>
-        <tbody>
-          {week.map((d) => (
-            <tr key={d.day}>
-              <th scope="row">{d.day}</th>
-              <td>{Math.round(d.totals.calories)}</td>
-              <td>{Math.round(d.totals.protein_g)}</td>
-              <td>{Math.round(d.totals.carbs_g)}</td>
-              <td>{Math.round(d.totals.fat_g)}</td>
+      {/* sr-only on a wrapper: a <table> ignores the 1px width and widens the page on small screens. */}
+      <div className="sr-only">
+        <table>
+          <caption>Daily calories and macros, {week.length} days</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">kcal</th>
+              <th scope="col">Protein g</th>
+              <th scope="col">Carbs g</th>
+              <th scope="col">Fat g</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {week.map((d) => (
+              <tr key={d.day}>
+                <th scope="row">{d.day}</th>
+                <td>{Math.round(d.totals.calories)}</td>
+                <td>{Math.round(d.totals.protein_g)}</td>
+                <td>{Math.round(d.totals.carbs_g)}</td>
+                <td>{Math.round(d.totals.fat_g)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }

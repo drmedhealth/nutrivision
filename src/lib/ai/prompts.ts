@@ -46,6 +46,7 @@ Rules:
 - confidence: 0–1, lower it when the food is ambiguous, occluded or portion-hard.
 - glycemic_index: typical GI for carbohydrate foods, null for foods with negligible carbs.
 - swap_suggestions: 0–4 concrete, culturally sensible swaps tailored to this user's conditions, allergies and diet. Each "from" must be an item in this meal.
+- notes: if the user lists allergies, name any item that commonly contains those allergens even when not visible (e.g. pesto → tree nuts, sauces → dairy/gluten). If the user is pregnant, name any pregnancy food-safety concern (raw or undercooked fish, meat or eggs, unpasteurised cheese, deli meats, high-mercury fish, alcohol).
 - If the image contains no food, return an empty items array and explain in notes.
 - Never invent precision: round grams to the nearest 5 g.
 

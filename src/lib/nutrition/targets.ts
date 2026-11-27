@@ -84,6 +84,11 @@ export function computeTargets(profile: Profile): DailyTargets {
       "CKD: protein set to 0.8 g/kg (non-dialysis guidance). Needs differ by stage and dialysis status; follow your renal dietitian.",
     );
   }
+  if (has("ckd") && pregnant) {
+    notes.push(
+      "CKD in pregnancy is high-risk: protein and energy must be set by your renal and obstetric team, not by this estimate.",
+    );
+  }
   const protein_g = proteinPerKg * profile.weightKg;
   const proteinKcal = protein_g * 4;
 

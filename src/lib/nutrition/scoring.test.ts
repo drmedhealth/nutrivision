@@ -164,3 +164,58 @@ describe("scoreMeal", () => {
     expect(gradeFor(10)).toBe("poor");
   });
 });
+
+describe("keyword matching false positives", () => {
+  it("does not treat eggplant, butternut or peanut butter as egg/dairy, but keeps cheesecake", async () => {
+    const { matches, ALLERGEN_KEYWORDS, DIET_CONFLICTS } = await import("./keywords");
+    expect(matches("Grilled eggplant", ALLERGEN_KEYWORDS.egg)).toBeUndefined();
+    expect(matches("Scrambled eggs", ALLERGEN_KEYWORDS.egg)).toBe("egg");
+    expect(matches("Roast butternut squash", ALLERGEN_KEYWORDS.dairy)).toBeUndefined();
+    expect(matches("Peanut butter toast", ALLERGEN_KEYWORDS.dairy)).toBeUndefined();
+    expect(matches("Coconut milk curry", ALLERGEN_KEYWORDS.dairy)).toBeUndefined();
+    expect(matches("Garlic butter prawns", ALLERGEN_KEYWORDS.dairy)).toBe("butter");
+    expect(matches("New York cheesecake", ALLERGEN_KEYWORDS.dairy)).toBe("cheese");
+    expect(matches("Beef hamburger", DIET_CONFLICTS.halal ?? [])).toBeUndefined();
+    expect(matches("Honey-glazed ham", DIET_CONFLICTS.halal ?? [])).toBe("ham");
+    expect(matches("Salad with red wine vinegar", DIET_CONFLICTS.halal ?? [])).toBeUndefined();
+  });
+});
+
+describe("pregnancy food safety", () => {
+  it("flags smoked salmon and deli meats", () => {
+    const preg = p({ conditions: ["pregnancy"], pregnancyTrimester: 2 });
+    const result = score(
+      [
+        makeItem("Smoked salmon bagel", 150, { calories: 380, protein_g: 20, carbs_g: 45 }),
+        makeItem("Deli meat sandwich", 180, { calories: 420, protein_g: 22, carbs_g: 40 }),
+      ],
+      preg,
+    );
+    const warnings = result.reasons.filter(
+      (r) => r.source === "pregnancy" && r.tone === "negative",
+    );
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]?.text).toMatch(/listeria/);
+  });
+});
+
+describe("glycaemic load with unknown GI", () => {
+  it("does not call a carb-heavy meal 'low GL' when GI estimates are missing", () => {
+    const diabetic = p({ conditions: ["type2_diabetes"] });
+    const result = score(
+      [
+        makeItem("Pastry", 120, {
+          calories: 450,
+          carbs_g: 55,
+          sugar_g: 20,
+          fat_g: 22,
+          protein_g: 6,
+        }),
+      ],
+      diabetic,
+    );
+    const texts = result.reasons.filter((r) => r.source === "type2_diabetes").map((r) => r.text);
+    expect(texts.some((t) => /Low glycaemic load/.test(t))).toBe(false);
+    expect(texts.some((t) => /no glycaemic-index estimate/.test(t))).toBe(true);
+  });
+});

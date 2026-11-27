@@ -26,6 +26,7 @@ import { useProfileStore } from "@/stores/profile-store";
 import { CapturePanel } from "./capture-panel";
 import { ItemsEditor } from "./items-editor";
 import { NutrientPanel } from "./nutrient-panel";
+import { SafetyAlerts } from "./safety-alerts";
 import { ScoreCard } from "./score-card";
 import { useAnalyze } from "./use-analyze";
 
@@ -45,7 +46,7 @@ function Analyzing({ image, onCancel }: { image: string | null; onCancel: () => 
         )}
         <motion.div
           aria-hidden="true"
-          className="absolute inset-x-0 h-1 bg-accent shadow-[0_0_24px_4px_var(--accent)]"
+          className="absolute inset-x-0 h-1 bg-accent"
           initial={{ top: "0%" }}
           animate={{ top: ["0%", "100%", "0%"] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
@@ -160,6 +161,7 @@ function Result({
 
   return (
     <div className="space-y-6">
+      <SafetyAlerts score={score} profile={profile} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="overflow-hidden p-0 sm:p-0">
           <div className="relative aspect-square w-full sm:aspect-[4/3]">

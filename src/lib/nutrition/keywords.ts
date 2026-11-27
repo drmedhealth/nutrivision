@@ -127,11 +127,33 @@ export const DIET_CONFLICTS: Partial<Record<DietStyle, readonly string[]>> = {
 
 export const PREGNANCY_CAUTION: readonly { words: readonly string[]; why: string }[] = [
   {
-    words: ["sushi", "sashimi", "raw fish", "ceviche", "poke"],
+    words: ["sushi", "sashimi", "raw fish", "ceviche", "poke", "raw oyster"],
     why: "raw fish carries a listeria/parasite risk in pregnancy",
   },
   {
-    words: ["swordfish", "king mackerel", "shark", "marlin", "bigeye tuna", "tilefish"],
+    words: ["smoked salmon", "lox", "gravlax", "deli meat", "cold cut", "luncheon meat"],
+    why: "refrigerated smoked fish and deli meats carry a listeria risk unless heated until steaming",
+  },
+  {
+    words: [
+      "raw milk",
+      "raw sprout",
+      "alfalfa sprout",
+      "unpasteurised juice",
+      "unpasteurized juice",
+    ],
+    why: "raw milk, raw sprouts and unpasteurised juice carry a food-poisoning risk",
+  },
+  {
+    words: [
+      "swordfish",
+      "king mackerel",
+      "shark",
+      "marlin",
+      "bigeye tuna",
+      "tilefish",
+      "orange roughy",
+    ],
     why: "high-mercury fish should be avoided in pregnancy",
   },
   {
@@ -215,9 +237,41 @@ export const NAME_SWAPS: readonly {
   },
 ];
 
+/**
+ * Compound food names where a keyword appears but the food does not contain
+ * it (e.g. "egg" in "eggplant", "ham" in "hamburger"). Matching is otherwise
+ * prefix-based on purpose ("cheese" catches "cheesecake") so allergen checks
+ * err on the side of warning.
+ */
+const FALSE_FRIENDS: Readonly<Record<string, readonly string[]>> = {
+  egg: ["eggplant"],
+  butter: [
+    "butternut",
+    "butter bean",
+    "peanut butter",
+    "almond butter",
+    "cashew butter",
+    "nut butter",
+    "seed butter",
+    "cocoa butter",
+    "shea butter",
+    "apple butter",
+  ],
+  milk: ["coconut milk", "almond milk", "oat milk", "soy milk", "rice milk", "cashew milk"],
+  cream: ["coconut cream", "cream of tartar"],
+  ham: ["hamburger", "hammour"],
+  rum: ["rump"],
+  wine: ["wine vinegar"],
+  cod: ["coddled"],
+};
+
 export function matches(name: string, words: readonly string[]): string | undefined {
   const n = name.toLowerCase();
-  return words.find((w) => new RegExp(`(^|[^a-z])${escapeRegExp(w)}`, "i").test(n));
+  return words.find((w) => {
+    let haystack = n;
+    for (const ff of FALSE_FRIENDS[w] ?? []) haystack = haystack.split(ff).join(" ");
+    return new RegExp(`(^|[^a-z])${escapeRegExp(w)}`, "i").test(haystack);
+  });
 }
 
 function escapeRegExp(s: string) {

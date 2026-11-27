@@ -13,7 +13,7 @@ import {
   PREGNANCY_CAUTION,
   matches,
 } from "./keywords";
-import { glycemicLoad, sumItems } from "./totals";
+import { glycemicLoad, itemNutrients, sumItems } from "./totals";
 
 /**
  * Deterministic, explainable meal score (0–100).
@@ -126,10 +126,25 @@ const goalRules: Rule = ({ profile, total, targets, add, swapTags }) => {
 
 const glycemicRule =
   (condition: "type2_diabetes" | "pcos"): Rule =>
-  ({ profile, gl, total, add, swapTags }) => {
+  ({ profile, items, gl, total, add, swapTags }) => {
     if (!profile.conditions.includes(condition)) return;
     const label = condition === "pcos" ? "PCOS" : "diabetes";
-    if (gl >= 20) {
+    // Carbs from items without a GI estimate are invisible to the GL figure, so
+    // never call such a meal "low GL" (that would be false reassurance).
+    const unknownCarbs = items
+      .filter((i) => i.glycemicIndex === null)
+      .reduce((sum, i) => {
+        const n = itemNutrients(i);
+        return sum + Math.max(0, n.carbs_g - n.fiber_g);
+      }, 0);
+    if (gl < 20 && unknownCarbs >= 15) {
+      add(-4, {
+        tone: "info",
+        text: `About ${Math.round(unknownCarbs)} g of carbs have no glycaemic-index estimate, so the glycaemic load may be higher than shown. Check portions of starchy or sweet items.`,
+        source: condition,
+      });
+      swapTags.add("glycemic");
+    } else if (gl >= 20) {
       add(-15, {
         tone: "negative",
         text: `High glycaemic load (GL ≈ ${gl}). It is likely to cause a sharp glucose rise. Pair carbs with protein, fat and fibre, or reduce the portion.`,

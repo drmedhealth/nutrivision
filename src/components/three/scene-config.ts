@@ -33,7 +33,6 @@ export interface ScenePalette {
   ambient: number;
   key: number;
   emissive: number;
-  bloom: boolean;
 }
 
 const DARK: ScenePalette = {
@@ -48,7 +47,6 @@ const DARK: ScenePalette = {
   ambient: 0.35,
   key: 1.4,
   emissive: 0.55,
-  bloom: true,
 };
 
 const LIGHT: ScenePalette = {
@@ -63,7 +61,6 @@ const LIGHT: ScenePalette = {
   ambient: 0.9,
   key: 1.6,
   emissive: 0.08,
-  bloom: false,
 };
 
 /** Solid-colour palette for 3D scenes that tracks the active theme. */

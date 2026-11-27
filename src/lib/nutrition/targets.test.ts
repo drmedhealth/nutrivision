@@ -88,3 +88,10 @@ describe("computeTargets", () => {
     expect(Math.abs(energy - t.calories)).toBeLessThan(30);
   });
 });
+
+describe("CKD with pregnancy", () => {
+  it("adds an explicit care-team note", () => {
+    const t = computeTargets(profile({ conditions: ["ckd", "pregnancy"], pregnancyTrimester: 2 }));
+    expect(t.notes.some((n) => /CKD in pregnancy is high-risk/.test(n))).toBe(true);
+  });
+});

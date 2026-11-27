@@ -6,6 +6,13 @@ describe("SUPPORT addresses", () => {
     expect(SUPPORT.btc).toBe("bc1q9zzd3725w54uxh6wuty4cw2ua0myk8m42hr86t");
   });
 
+  it("shows Buy Me a Coffee (configured) and hides Ko-fi (placeholder)", () => {
+    expect(SUPPORT.buyMeACoffee).toBe("https://buymeacoffee.com/drnileshlp");
+    const ids = supportButtons().map((b) => b.id);
+    expect(ids).toContain("bmc");
+    expect(ids).not.toContain("kofi");
+  });
+
   it("pins the official ETH address exactly", () => {
     expect(SUPPORT.eth).toBe("0xDaE66ac4dB7FF14EE7ceEEBaAa6d5a916fB30E0d");
   });

@@ -10,6 +10,7 @@ import {
   Lock,
   MessageCircle,
   Sparkles,
+  Star,
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ import { Disclaimer } from "@/components/ui/disclaimer";
 import { Reveal } from "@/components/ui/reveal";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { PROVIDER_IDS } from "@/lib/ai/types";
+import { SITE } from "@/lib/site";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUIStore } from "@/stores/ui-store";
 
@@ -59,7 +61,7 @@ const FEATURES = [
     icon: Lock,
     title: "Private by design",
     body: "No backend. Meals live in IndexedDB; keys are AES-GCM encrypted in your browser and sent only to your provider.",
-    href: "/",
+    href: "/privacy/",
   },
 ] as const;
 
@@ -114,13 +116,23 @@ export function HomeView() {
               <Sparkles className="size-5" aria-hidden="true" /> Try the demo
             </Button>
           </div>
-          <button
-            type="button"
-            onClick={openSettings}
-            className="mt-4 inline-flex items-center gap-1.5 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline"
-          >
-            <KeyRound className="size-4" aria-hidden="true" /> Add your own API key
-          </button>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <button
+              type="button"
+              onClick={openSettings}
+              className="inline-flex items-center gap-1.5 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline"
+            >
+              <KeyRound className="size-4" aria-hidden="true" /> Add your own API key
+            </button>
+            <a
+              href={SITE.repo}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline"
+            >
+              <Star className="size-4" aria-hidden="true" /> Star on GitHub
+            </a>
+          </div>
         </div>
         <div className="glass relative aspect-square w-full overflow-hidden rounded-[2rem] sm:aspect-[5/4] lg:aspect-square">
           <LazyHeroScene className="absolute inset-0" />

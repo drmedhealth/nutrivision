@@ -86,7 +86,37 @@ export function mapAnthropicError(err: unknown): AIError {
       },
     );
   }
+  // Non-HTTP SDK errors (e.g. an unparseable response body) are not network failures:
+  // report them as a response NutriVision couldn't read, which is not retried.
+  if (err instanceof Anthropic.AnthropicError) {
+    return new AIError(
+      "invalid_response",
+      PROVIDER,
+      friendlyMessage("invalid_response", PROVIDER),
+      { cause: err },
+    );
+  }
   return errorFromFetchFailure(PROVIDER, err);
+}
+
+/**
+ * The SDK's structured-output parser throws a generic AnthropicError when the text is not
+ * valid JSON, which happens before `stop_reason` can be checked (an empty refusal fails the
+ * same way). Return null instead so refusals and truncation are detected first and bad JSON
+ * goes through our own tolerant parser, which reports a typed `invalid_response`.
+ */
+function lenientOutputFormat<T>(schema: z.ZodType<T>) {
+  const format = betaZodOutputFormat(schema);
+  return {
+    ...format,
+    parse: (content: string): T | null => {
+      try {
+        return format.parse(content);
+      } catch {
+        return null;
+      }
+    },
+  };
 }
 
 function assertStop(stopReason: string | null): void {
@@ -124,7 +154,7 @@ export function createAnthropicProvider(apiKey: string, model: string): AIProvid
             fallbacks: "default",
             ...(options.system ? { system: options.system } : {}),
             messages: toAnthropicMessages(messages, images),
-            output_config: { effort: EFFORT, format: betaZodOutputFormat(schema) },
+            output_config: { effort: EFFORT, format: lenientOutputFormat(schema) },
           },
           { signal: options.signal },
         );

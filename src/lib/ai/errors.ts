@@ -150,6 +150,17 @@ export function errorFromFetchFailure(provider: ProviderId, err: unknown): AIErr
   if (err instanceof AIError) return err;
   if (isAbortError(err))
     return new AIError("aborted", provider, friendlyMessage("aborted", provider), { cause: err });
+  // A body that isn't valid JSON (e.g. a malformed stream chunk) is a bad response, not a
+  // network failure, and retrying it won't help.
+  if (err instanceof SyntaxError)
+    return new AIError(
+      "invalid_response",
+      provider,
+      friendlyMessage("invalid_response", provider),
+      {
+        cause: err,
+      },
+    );
   // Browsers surface CORS failures and offline errors identically as TypeError.
   const code: AIErrorCode = err instanceof TypeError ? "cors" : "network";
   return new AIError(code, provider, friendlyMessage(code, provider), { cause: err });

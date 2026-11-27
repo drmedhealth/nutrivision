@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 const sdk = vi.hoisted(() => {
-  class APIError extends Error {
+  class AnthropicError extends Error {}
+  class APIError extends AnthropicError {
     status?: number;
     headers?: Headers;
     constructor(status?: number, message = "error", headers?: Headers) {
@@ -25,6 +26,7 @@ const sdk = vi.hoisted(() => {
   const ctorArgs: unknown[] = [];
 
   class Anthropic {
+    static AnthropicError = AnthropicError;
     static APIError = APIError;
     static AuthenticationError = AuthenticationError;
     static PermissionDeniedError = PermissionDeniedError;
@@ -44,10 +46,12 @@ const sdk = vi.hoisted(() => {
 
 vi.mock("@anthropic-ai/sdk", () => ({ default: sdk.Anthropic }));
 vi.mock("@anthropic-ai/sdk/helpers/beta/zod", () => ({
-  betaZodOutputFormat: (schema: unknown) => ({
+  betaZodOutputFormat: (schema: { parse: (v: unknown) => unknown }) => ({
     type: "json_schema",
     schema: "converted",
     __zod: schema,
+    // Like the real helper: throws on invalid JSON or a schema mismatch.
+    parse: (content: string) => schema.parse(JSON.parse(content)),
   }),
 }));
 
@@ -145,6 +149,41 @@ describe("Anthropic adapter", () => {
       ]),
     ).rejects.toMatchObject({ code: "bad_request" });
     expect(sdk.parse).not.toHaveBeenCalled();
+  });
+
+  it("never lets the SDK's JSON parser throw before stop_reason is checked", async () => {
+    sdk.parse.mockResolvedValue({ stop_reason: "refusal", parsed_output: null, content: [] });
+    const p = createAnthropicProvider("k", "m");
+    await expect(p.generateJSON(Schema, [{ role: "user", content: "x" }])).rejects.toMatchObject({
+      code: "refusal",
+    });
+    const params = sdk.parse.mock.calls.at(-1)?.[0] as {
+      output_config: { format: { parse: (c: string) => unknown } };
+    };
+    // An empty refusal or malformed text yields null instead of a generic SDK error.
+    expect(params.output_config.format.parse("")).toBeNull();
+    expect(params.output_config.format.parse("{not json")).toBeNull();
+    expect(params.output_config.format.parse('{"answer":"ok"}')).toEqual({ answer: "ok" });
+  });
+
+  it("reports malformed model JSON as invalid_response, not a network error", async () => {
+    sdk.parse.mockResolvedValue({
+      stop_reason: "end_turn",
+      parsed_output: null,
+      content: [{ type: "text", text: "{not json at all" }],
+    });
+    const p = createAnthropicProvider("k", "m");
+    const err = await p.generateJSON(Schema, [{ role: "user", content: "x" }]).catch((e) => e);
+    expect(err).toMatchObject({ code: "invalid_response" });
+    expect(err.retryable).toBe(false);
+  });
+
+  it("maps non-HTTP SDK errors (unreadable body) to invalid_response", async () => {
+    sdk.parse.mockRejectedValueOnce(new sdk.Anthropic.AnthropicError("Failed to parse"));
+    const p = createAnthropicProvider("k", "m");
+    const err = await p.generateJSON(Schema, [{ role: "user", content: "x" }]).catch((e) => e);
+    expect(err).toMatchObject({ code: "invalid_response" });
+    expect(err.retryable).toBe(false);
   });
 
   it("maps SDK error classes to typed errors", async () => {

@@ -26,6 +26,18 @@ describe("ModelPicker", () => {
     expect(model()).toBe("claude-sonnet-5-5");
   });
 
+  it("keeps the custom field open while typing through a listed id", () => {
+    render(<ModelPicker id="anthropic" />);
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "__custom__" } });
+    for (const text of ["claude-sonnet-5-", "claude-sonnet-5-5", "claude-sonnet-5-5-ft"]) {
+      fireEvent.change(screen.getByLabelText("Custom model id"), { target: { value: text } });
+    }
+    expect(model()).toBe("claude-sonnet-5-5-ft");
+    expect((screen.getByLabelText("Custom model id") as HTMLInputElement).value).toBe(
+      "claude-sonnet-5-5-ft",
+    );
+  });
+
   it("accepts a custom model id", () => {
     render(<ModelPicker id="anthropic" />);
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "__custom__" } });
